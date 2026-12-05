@@ -4,7 +4,7 @@ function send(res,status,body){res.statusCode=status;res.setHeader("Content-Type
 module.exports=async(req,res)=>{
   if(!TOKEN)return send(res,503,{error:"Historical charts require EODHD_API_TOKEN in the Vercel environment."});
   const symbol=String(req.query.symbol||"").trim().toUpperCase();
-  if(!/^[A-Z0-9.^_-]{1,24}(\\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
+  if(!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
   const range=String(req.query.range||"1y");
   const days={"1m":31,"3m":93,"6m":186,"1y":366,"2y":731,"5y":1827};
   if(!days[range])return send(res,400,{error:"Unsupported range."});
