@@ -41,3 +41,14 @@ The new dashboard includes a CSV-based dividend forecast at `#dividends`. It acc
 Deploy the repository as a Vercel Git project and add the environment variable `EODHD_API_TOKEN` in the Vercel project settings (Production and Preview as appropriate). The API uses EOD Historical Data's dividend history/corporate actions endpoint and Frankfurter reference FX rates to convert declared dividend amounts into EUR. Without this environment variable the endpoint returns a setup message and no live dividend data can be retrieved.
 
 The forecast sums announced distributions in the next 12 months. If no future distribution is announced, it estimates a 12-month amount from the latest historical distribution and its reported cadence (or inferred cadence). The dashboard labels such results as estimates. Net values are a configurable simple tax haircut (default 26.375%), not an individualized German tax calculation. FX uses current reference rates rather than payment-date exchange rates. Provider coverage and ticker mapping are not guaranteed for every exchange or ETF.
+
+
+## Personal Bloomberg Terminal
+
+Open `terminal.html` for the market-intelligence workspace. It adds a provider-backed watchlist, benchmark monitor and FRED macro dashboard while preserving the existing portfolio workspace and Trading 212 bridge.
+
+### Market-data configuration
+
+Add `EODHD_API_TOKEN` (also used by the dividend forecast) and optionally `FINNHUB_API_KEY` to Vercel Environment Variables. The market API is served by `api/market.js`. Quotes refresh every 60 seconds in the browser; availability and latency depend on provider plans, exchange entitlements and rate limits. Without quote credentials, the terminal shows provider setup errors rather than fabricated prices. FRED macro observations are fetched from its public CSV endpoint and update hourly.
+
+The watchlist is stored locally in the browser. Symbol formats are provider-specific; use exchange suffixes such as `.US`, `.XETRA` or `.AS` where supported. This initial release does not claim exchange-grade consolidated real-time data, options chains, order-book depth or licensed real-time news.
