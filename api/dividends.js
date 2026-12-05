@@ -1,4 +1,4 @@
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate=3600');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const token = process.env.EODHD_API_TOKEN;
