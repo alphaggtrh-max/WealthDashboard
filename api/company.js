@@ -5,7 +5,7 @@ const pick=(o,keys)=>{const out={};for(const k of keys)if(o&&o[k]!==undefined&&o
 module.exports=async(req,res)=>{
  if(!TOKEN)return send(res,503,{error:"Company intelligence requires EODHD_API_TOKEN in Vercel."});
  const symbol=String(req.query.symbol||"").trim().toUpperCase();
- if(!/^[A-Z0-9.^_-]{1,24}(\\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
+ if(!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
  try{
   const url="https://eodhd.com/api/fundamentals/"+encodeURIComponent(symbol)+"?api_token="+encodeURIComponent(TOKEN)+"&fmt=json";
   const r=await fetch(url);if(!r.ok)throw new Error("EODHD HTTP "+r.status);
