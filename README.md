@@ -2,9 +2,9 @@
 
 A personal portfolio dashboard with a new portfolio-first interface.
 
-**Start:** Open `index.html` (the new default dashboard). The interface supports light and dark themes and reads the existing local browser data from `portfolio-tracker-v1`.
+**Start:** Open `index.html` (Personal Bloomberg Terminal). The original portfolio-first dashboard is preserved at `portfolio.html`. The interface supports light and dark themes and reads the existing local browser data from `portfolio-tracker-v1`.
 
-## New dashboard
+## Portfolio dashboard (preserved at `portfolio.html`)
 
 - Portfolio overview with market value, invested capital, unrealized P/L and open positions
 - Portfolio history chart with selectable time ranges, using dated snapshots
