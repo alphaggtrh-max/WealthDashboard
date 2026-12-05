@@ -1,54 +1,36 @@
 # WealthDashboard
 
-A personal portfolio dashboard with a new portfolio-first interface.
+Personal portfolio dashboard and market-intelligence workspace.
 
-**Start:** Open `index.html` (Personal Bloomberg Terminal). The original portfolio-first dashboard is preserved at `portfolio.html`. The interface supports light and dark themes and reads the existing local browser data from `portfolio-tracker-v1`.
-
-## Portfolio dashboard (preserved at `portfolio.html`)
-
-- Portfolio overview with market value, invested capital, unrealized P/L and open positions
-- Portfolio history chart with selectable time ranges, using dated snapshots
-- Positions table with quantity, average buy-in, current price, market value and P/L
-- Transaction history for contributions and internal transfers
-- Allocation analytics by asset type, positions, region, sector, industry, country and currency (unavailable classifications are shown as unclassified rather than guessed)
-- Trading 212 read-only sync through the existing Homeserver bridge
-- JSON backup and restore
-
-## Existing workspace retained
-
-Open `portfolio-tracker.html` for the full compatibility workspace. It retains the established Trading 212 CSV importer and import history, dated CSV snapshots, savings pots, target allocations, rebalancing, contribution tracking, calculator, Monte Carlo simulation, goal calculator, crash test and monthly budget.
-
-Both interfaces use the same local portfolio storage. CSV imports made in the classic workspace appear in the new dashboard after refreshing it.
-
-## Trading 212 bridge
-
-The new dashboard connects to the existing `trading212-bridge/` Docker/FastAPI service. API credentials remain on the Homeserver. The connection is read-only and cannot place trades or move money.
-
-## Data and privacy
-
-Portfolio data is stored in the browser's localStorage. Use Export JSON regularly to create a backup. Importing a backup replaces the current portfolio data in this browser.
-
-No live market-data provider is bundled into the dashboard; displayed prices and values come from imported snapshots or the connected Trading 212 bridge.
-
-This project is a personal tracking tool, not investment advice.
-
-## Dividend forecast (Vercel deployment)
-
-The new dashboard includes a CSV-based dividend forecast at `#dividends`. It accepts a positions CSV with columns such as `Ticker` / `Symbol` and `No. of shares` / `Quantity`. Tickers are sent to the server-side `/api/dividends` function; provider credentials are never exposed to the browser.
-
-### Required configuration
-
-Deploy the repository as a Vercel Git project and add the environment variable `EODHD_API_TOKEN` in the Vercel project settings (Production and Preview as appropriate). The API uses EOD Historical Data's dividend history/corporate actions endpoint and Frankfurter reference FX rates to convert declared dividend amounts into EUR. Without this environment variable the endpoint returns a setup message and no live dividend data can be retrieved.
-
-The forecast sums announced distributions in the next 12 months. If no future distribution is announced, it estimates a 12-month amount from the latest historical distribution and its reported cadence (or inferred cadence). The dashboard labels such results as estimates. Net values are a configurable simple tax haircut (default 26.375%), not an individualized German tax calculation. FX uses current reference rates rather than payment-date exchange rates. Provider coverage and ticker mapping are not guaranteed for every exchange or ETF.
-
+**Start:** Open `index.html` (Personal Bloomberg Terminal). The original portfolio-first dashboard is preserved at `portfolio.html`; the established compatibility workspace is at `portfolio-tracker.html`.
 
 ## Personal Bloomberg Terminal
 
-Open `terminal.html` for the market-intelligence workspace. It adds a provider-backed watchlist, benchmark monitor and FRED macro dashboard while preserving the existing portfolio workspace and Trading 212 bridge.
+The terminal provides a provider-backed watchlist, benchmark monitor, historical daily-price charts, company fundamentals, global financial headlines and FRED macro indicators. It refreshes quotes every 60 seconds, news every 5 minutes and macro observations hourly.
 
-### Market-data configuration
+### Market data configuration
 
-Add `EODHD_API_TOKEN` (also used by the dividend forecast) and optionally `FINNHUB_API_KEY` to Vercel Environment Variables. The market API is served by `api/market.js`. Quotes refresh every 60 seconds in the browser; availability and latency depend on provider plans, exchange entitlements and rate limits. Without quote credentials, the terminal shows provider setup errors rather than fabricated prices. FRED macro observations are fetched from its public CSV endpoint and update hourly.
+Add `EODHD_API_TOKEN` to Vercel Environment Variables. It powers quotes, historical charts, company fundamentals and the existing dividend forecast. Optionally add `FINNHUB_API_KEY` as a quote fallback. Redeploy after changing environment variables.
 
-The watchlist is stored locally in the browser. Symbol formats are provider-specific; use exchange suffixes such as `.US`, `.XETRA` or `.AS` where supported. This initial release does not claim exchange-grade consolidated real-time data, options chains, order-book depth or licensed real-time news.
+- `/api/market`: quotes, provider status and FRED macro observations.
+- `/api/history`: historical daily prices for charting (EODHD).
+- `/api/company`: company profile, valuation, operating metrics, share statistics and analyst ratings (EODHD).
+- `/api/news`: public RSS headlines.
+
+Quotes refresh every 60 seconds in the browser. Actual real-time status, exchange coverage, historical depth and rate limits depend on the provider plan and exchange entitlements. Historical charts use daily EOD data, not intraday ticks. Company fundamentals are provider-reported and may lag filings. The terminal does not claim exchange-grade consolidated real-time data, options chains or order-book depth. No synthetic prices are displayed.
+
+Symbol formats are provider-specific; use suffixes such as `.US`, `.XETRA` or `.AS` where supported. The watchlist is stored in browser localStorage.
+
+## Portfolio dashboard and Trading 212
+
+The portfolio workspace retains portfolio history, positions, transaction history, allocation analytics, Trading 212 read-only sync through the existing Homeserver bridge, JSON backup/restore and the classic CSV/import workflow at `portfolio-tracker.html`. Existing local browser data remains in browser storage; export JSON regularly.
+
+The Trading 212 bridge is read-only. API credentials remain on the Homeserver; the dashboard cannot place trades or move money.
+
+## Dividend forecast
+
+The CSV-based dividend forecast uses the EODHD dividend history/corporate actions endpoint and Frankfurter reference FX rates. It estimates future distributions where no future distribution has been announced and labels estimates accordingly. Tax settings are simplified and not individualized tax advice.
+
+## Data quality and limitations
+
+Prices, fundamentals, headlines and macro observations display source/timing information where available. Public RSS availability depends on publishers. FRED series are observations, not intraday market prices. This project is a personal research workspace, not investment advice.
