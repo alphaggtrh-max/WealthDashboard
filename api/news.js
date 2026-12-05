@@ -21,7 +21,8 @@ module.exports = async (_req, res) => {
       const r = await fetch(feed.url, { headers: { "User-Agent": "PersonalBloomberg/1.0 RSS reader" } });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const xml = await r.text();
-      const items = [...xml.matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)</item>/gi)].slice(0, 12).map(m => {
+      const itemRe = new RegExp("<item>([\\\\s\\\\S]*?)</item>", "gi");
+      const items = [...xml.matchAll(itemRe)].slice(0, 12).map(m => {
         const block = m[1];
         const link = tag(block, "link") || (block.match(/<link[^>]*href="([^"]+)"/i) || [])[1] || "";
         return { title: tag(block, "title"), link, description: tag(block, "description"), publishedAt: tag(block, "pubDate"), source: feed.name };
