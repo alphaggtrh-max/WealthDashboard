@@ -20,7 +20,7 @@ async function quote(symbol) {
   if (!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(clean)) throw new Error("Invalid symbol");
   if (EODHD) {
     try {
-      const d = await getJson(\`https://eodhd.com/api/real-time/\${encodeURIComponent(clean)}?api_token=\${encodeURIComponent(EODHD)}&fmt=json\`);
+      const d = await getJson(`https://eodhd.com/api/real-time/${encodeURIComponent(clean)}?api_token=${encodeURIComponent(EODHD)}&fmt=json`);
       const q = Array.isArray(d) ? d[0] : d;
       if (q && Number.isFinite(Number(q.close ?? q.price))) return {
         symbol: clean, name: q.name || clean, price: Number(q.close ?? q.price),
@@ -32,7 +32,7 @@ async function quote(symbol) {
     } catch (_) { /* optional fallback below */ }
   }
   if (FINNHUB) {
-    const d = await getJson(\`https://finnhub.io/api/v1/quote?symbol=\${encodeURIComponent(clean)}&token=\${encodeURIComponent(FINNHUB)}\`);
+    const d = await getJson(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(clean)}&token=${encodeURIComponent(FINNHUB)}`);
     if (Number(d.c) > 0) return {
       symbol: clean, name: clean, price: Number(d.c), change: Number(d.d || 0),
       changePercent: Number(d.dp || 0), volume: null,
@@ -45,7 +45,7 @@ async function quote(symbol) {
 async function macro() {
   return Promise.all(FRED_SERIES.map(async id => {
     try {
-      const r = await fetch(\`https://fred.stlouisfed.org/graph/fredgraph.csv?id=\${id}\`);
+      const r = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`);
       if (!r.ok) throw new Error("FRED unavailable");
       const csv = await r.text();
       const lines = csv.trim().split(/\r?\n/).slice(1).filter(x => x && !x.endsWith(",."));
