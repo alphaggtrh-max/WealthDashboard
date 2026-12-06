@@ -40,10 +40,18 @@ module.exports = async (req, res) => {
     configured: false, environment: ENV === "demo" ? "demo" : "live",
     message: "Add TRADING212_API_KEY and TRADING212_API_SECRET to Vercel Environment Variables."
   });
-  if (req.method === "GET") return send(res, 200, {
-    configured: true, environment: ENV === "demo" ? "demo" : "live",
-    mode: "read-only", provider: "Trading 212"
-  });
+  if (req.method === "GET") {
+    try {
+      const summary = await t212("/equity/account/summary");
+      return send(res, 200, {
+        configured: true, connected: true, environment: ENV === "demo" ? "demo" : "live",
+        mode: "read-only", provider: "Trading 212", currency: summary.currency || "EUR",
+        totalValue: Number(summary.totalValue ?? summary.investments?.currentValue) || 0
+      });
+    } catch (error) {
+      return send(res, error.status || 502, { configured: true, connected: false, error: error.message || "Trading 212 connection failed" });
+    }
+  }
   try {
     const [summary, rawPositions] = await Promise.all([
       t212("/equity/account/summary"),
