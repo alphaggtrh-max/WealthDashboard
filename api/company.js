@@ -1,4 +1,5 @@
-// Company profile and metrics: Finnhub primary, EODHD quota-limited fallback.\nconst reserveEodhdCall=require("../lib/eodhd-quota");
+// Company profile and metrics: Finnhub primary, EODHD quota-limited fallback.
+const reserveEodhdCall=require("../lib/eodhd-quota");
 const EODHD=process.env.EODHD_API_TOKEN||process.env.EODHistoricalData,FINNHUB=process.env.FINNHUB_API_KEY;
 function send(res,status,body){res.statusCode=status;res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","s-maxage=3600, stale-while-revalidate=7200");res.end(JSON.stringify(body));}
 const pick=(o,keys)=>{const out={};for(const k of keys)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")out[k]=o[k];return out};
