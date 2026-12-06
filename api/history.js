@@ -1,4 +1,5 @@
-// Historical daily prices: Finnhub primary, EODHD quota-limited fallback.\nconst reserveEodhdCall=require("../lib/eodhd-quota");
+// Historical daily prices: Finnhub primary, EODHD quota-limited fallback.
+const reserveEodhdCall=require("../lib/eodhd-quota");
 // Finnhub uses US ticker symbols without the EODHD exchange suffix.
 const EODHD=process.env.EODHD_API_TOKEN||process.env.EODHistoricalData;
 const FINNHUB=process.env.FINNHUB_API_KEY;
