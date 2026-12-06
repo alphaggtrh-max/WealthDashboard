@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-const groups=[{label:"MARKETS",items:[["Overview","/","◫"],["Watchlist","/?view=watchlist","⌕"],["Research","/research","⌗"],["News & Macro","/news","◉"]]},{label:"MY WORKSPACE",items:[["Portfolio","/portfolio","▤"],["Connections","/settings","⚙"]]}];
+const groups=[{label:"MARKETS",items:[["Overview","/","◫"],["Watchlist","/?view=watchlist","⌕"],["Research","/research","⌗"],["News & Macro","/news","◉"]]},{label:"MY WORKSPACE",items:[["Portfolio","/portfolio","▤"],["Income & Budget","/income","€"],["Notebook","/notebook","▧"],["Calculator","/calculator","∑"],["Connections","/settings","⚙"]]}];
 export default function Sidebar(){
  const path=usePathname();
  const [theme,setTheme]=useState<"dark"|"light">("dark");
