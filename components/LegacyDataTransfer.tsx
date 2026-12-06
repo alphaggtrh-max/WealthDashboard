@@ -5,6 +5,16 @@ const NOTEBOOK_KEY = "wealth-notebook-v1";
 const BUDGET_KEY = "wealth-budget-v1";
 const PREFIX = "wealth-";
 
+type NotebookEntry = {
+  id: string;
+  type: "income" | "expense";
+  date: string;
+  title: string;
+  amount: number;
+  category: string;
+  note: string;
+};
+
 function mergeArray(current: unknown[], incoming: unknown[]) {
   const result = [...current];
   const index = new Map<string, number>();
@@ -47,6 +57,120 @@ function readStored(key: string): unknown {
   try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
 }
 
+function parseCsvRows(text: string): string[][] {
+  const sample = text.slice(0, 5000);
+  const candidates = [",", ";", "\t"];
+  const delimiter = candidates
+    .map((candidate) => ({candidate, count: (sample.split("\n")[0] || "").split(candidate).length - 1}))
+    .sort((a, b) => b.count - a.count)[0].candidate;
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  const input = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < input.length; i++) {
+    const char = input[i];
+    if (char === '"') {
+      if (quoted && input[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = !quoted;
+    } else if (char === delimiter && !quoted) {
+      row.push(cell.trim()); cell = "";
+    } else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && input[i + 1] === "\n") i++;
+      row.push(cell.trim()); cell = "";
+      if (row.some((value) => value !== "")) rows.push(row);
+      row = [];
+    } else {
+      cell += char;
+    }
+  }
+  row.push(cell.trim());
+  if (row.some((value) => value !== "")) rows.push(row);
+  return rows;
+}
+
+function normalizeHeader(value: string) {
+  return value.toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+}
+
+function parseAmount(value: string): number | null {
+  let cleaned = value.replace(/[€$£\s]/g, "").replace(/[^0-9,.-]/g, "");
+  if (!cleaned) return null;
+  if (cleaned.includes(",") && cleaned.includes(".")) {
+    cleaned = cleaned.lastIndexOf(",") > cleaned.lastIndexOf(".")
+      ? cleaned.replace(/\./g, "").replace(",", ".")
+      : cleaned.replace(/,/g, "");
+  } else if (cleaned.includes(",")) {
+    cleaned = cleaned.replace(",", ".");
+  }
+  const amount = Number(cleaned);
+  return Number.isFinite(amount) ? amount : null;
+}
+
+function normalizeDate(value: string): string {
+  const input = value.trim();
+  if (!input) return new Date().toISOString().slice(0, 10);
+  const german = input.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if (german) return `${german[3]}-${german[2].padStart(2, "0")}-${german[1].padStart(2, "0")}`;
+  const iso = input.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+  const parsed = new Date(input);
+  return Number.isNaN(parsed.getTime()) ? new Date().toISOString().slice(0, 10) : parsed.toISOString().slice(0, 10);
+}
+
+function parseNotebookCsv(csv: string): NotebookEntry[] {
+  const rows = parseCsvRows(csv);
+  if (rows.length < 2) throw new Error("The CSV file is empty or has no transaction rows.");
+  const headers = rows[0].map(normalizeHeader);
+  const find = (...names: string[]) => headers.findIndex((header) => names.includes(header));
+  const dateIndex = find("date", "datum", "buchungsdatum", "transaktionsdatum");
+  const typeIndex = find("type", "typ", "art", "transactiontype", "buchungsart");
+  const titleIndex = find("title", "description", "beschreibung", "bezeichnung", "name", "verwendungszweck", "transaktion");
+  const categoryIndex = find("category", "kategorie", "bereich");
+  const noteIndex = find("note", "notes", "notiz", "notizen", "comment", "kommentar");
+  const amountIndex = find("amount", "betrag", "sum", "summe", "value", "wert", "gesamtbetrag");
+  const incomeIndex = find("income", "einnahme", "einnahmen", "incomeamount");
+  const expenseIndex = find("expense", "ausgabe", "ausgaben", "expenseamount");
+  if (titleIndex < 0 || (amountIndex < 0 && incomeIndex < 0 && expenseIndex < 0)) {
+    throw new Error("CSV columns not recognized. Expected a description/title and an amount/betrag column (or separate income and expense columns).");
+  }
+  const entries: NotebookEntry[] = [];
+  rows.slice(1).forEach((cells, rowNumber) => {
+    const title = (cells[titleIndex] || "").trim();
+    if (!title) return;
+    const rawIncome = incomeIndex >= 0 ? parseAmount(cells[incomeIndex] || "") : null;
+    const rawExpense = expenseIndex >= 0 ? parseAmount(cells[expenseIndex] || "") : null;
+    const rawAmount = amountIndex >= 0 ? parseAmount(cells[amountIndex] || "") : null;
+    const typeText = typeIndex >= 0 ? normalizeHeader(cells[typeIndex] || "") : "";
+    let type: "income" | "expense";
+    let amount: number;
+    if (rawIncome !== null && rawIncome !== 0 && (rawExpense === null || rawExpense === 0)) {
+      type = "income"; amount = Math.abs(rawIncome);
+    } else if (rawExpense !== null && rawExpense !== 0 && (rawIncome === null || rawIncome === 0)) {
+      type = "expense"; amount = Math.abs(rawExpense);
+    } else if (rawAmount !== null && rawAmount !== 0) {
+      const explicitIncome = /^(income|einnahme|einnahmen|gutschrift|gehalt)$/.test(typeText);
+      const explicitExpense = /^(expense|ausgabe|ausgaben|lastschrift|zahlung)$/.test(typeText);
+      type = explicitIncome ? "income" : explicitExpense ? "expense" : rawAmount < 0 ? "expense" : "income";
+      amount = Math.abs(rawAmount);
+    } else {
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    entries.push({
+      id: `legacy-csv-${Date.now()}-${rowNumber}-${Math.random().toString(36).slice(2, 8)}`,
+      type,
+      date: normalizeDate(dateIndex >= 0 ? cells[dateIndex] || "" : ""),
+      title,
+      amount,
+      category: categoryIndex >= 0 ? (cells[categoryIndex] || "").trim() : "",
+      note: noteIndex >= 0 ? (cells[noteIndex] || "").trim() : "",
+    });
+  });
+  if (!entries.length) throw new Error("No valid transactions found. Check the CSV's description and amount columns.");
+  return entries;
+}
+
 export default function LegacyDataTransfer() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -74,11 +198,19 @@ export default function LegacyDataTransfer() {
     setBusy(true);
     setMessage("");
     try {
+      if (file.name.toLowerCase().endsWith(".csv")) {
+        const entries = parseNotebookCsv(await file.text());
+        const current = readStored(NOTEBOOK_KEY);
+        const merged = mergeValue(Array.isArray(current) ? current : [], entries);
+        localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(merged));
+        setMessage(`Imported ${entries.length} transaction(s) from CSV. Reloading your notebook…`);
+        window.setTimeout(() => window.location.reload(), 700);
+        return;
+      }
       const parsed: unknown = JSON.parse(await file.text());
       const root = parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : null;
       const incoming: Record<string, unknown> = {};
       if (Array.isArray(parsed)) {
-        // Legacy Financial Notebook export: a plain array of entries.
         incoming[NOTEBOOK_KEY] = parsed;
       } else if (root) {
         const storage = root.storage && typeof root.storage === "object" ? root.storage as Record<string, unknown> : null;
@@ -91,7 +223,6 @@ export default function LegacyDataTransfer() {
         if (root.income && typeof root.income === "object") incoming[BUDGET_KEY] = root.income;
         if (Array.isArray(root[NOTEBOOK_KEY])) incoming[NOTEBOOK_KEY] = root[NOTEBOOK_KEY];
         if (root[BUDGET_KEY] && typeof root[BUDGET_KEY] === "object") incoming[BUDGET_KEY] = root[BUDGET_KEY];
-        // Also accept a raw legacy budget object.
         if (!Object.keys(incoming).length && ["income", "expenses", "savings", "leisure", "incomes"].some((key) => key in root)) {
           incoming[BUDGET_KEY] = root;
         }
@@ -117,7 +248,7 @@ export default function LegacyDataTransfer() {
     <button className="button" type="button" onClick={exportBackup}>Export all data</button>
     <label className="button" style={{cursor:busy?"wait":"pointer",opacity:busy?0.65:1}}>
       {busy ? "Importing…" : "Import old data"}
-      <input type="file" accept=".json,application/json" disabled={busy} style={{display:"none"}} onChange={(event) => { const file = event.target.files?.[0]; void importBackup(file); event.currentTarget.value = ""; }} />
+      <input type="file" accept=".json,.csv,application/json,text/csv" disabled={busy} style={{display:"none"}} onChange={(event) => { const file = event.target.files?.[0]; void importBackup(file); event.currentTarget.value = ""; }} />
     </label>
     {message && <span className="muted small" role="status">{message}</span>}
   </div>;
