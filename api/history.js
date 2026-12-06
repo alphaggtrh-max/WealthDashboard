@@ -9,7 +9,7 @@ async function fromEodhd(symbol,from,to){const url="https://eodhd.com/api/eod/"+
 async function fromFinnhub(symbol,start,end){const ticker=symbolForFinnhub(symbol);if(symbol.includes(".")&&!symbol.endsWith(".US"))throw new Error("Finnhub fallback currently supports US symbols; use EODHD for exchange-qualified non-US tickers.");const url="https://finnhub.io/api/v1/stock/candle?symbol="+encodeURIComponent(ticker)+"&resolution=D&from="+Math.floor(start.getTime()/1000)+"&to="+Math.floor(end.getTime()/1000)+"&token="+encodeURIComponent(FINNHUB);const r=await fetch(url);if(!r.ok)throw new Error("Finnhub HTTP "+r.status);const d=await r.json();if(d.s!=="ok"||!Array.isArray(d.c))throw new Error("Finnhub returned no daily candles ("+(d.s||"unknown")+").");return d.c.map((close,i)=>({date:new Date(d.t[i]*1000).toISOString().slice(0,10),close:Number(close),volume:Number(d.v?.[i]||0)})).filter(x=>Number.isFinite(x.close));}
 module.exports=async(req,res)=>{
  const symbol=String(req.query.symbol||"").trim().toUpperCase();
- if(!/^[A-Z0-9.^_-]{1,24}(\\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
+ if(!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
  const range=String(req.query.range||"1y");if(!days[range])return send(res,400,{error:"Unsupported range."});
  const end=new Date(),start=new Date(Date.now()-days[range]*86400000),from=start.toISOString().slice(0,10),to=end.toISOString().slice(0,10),errors=[];
  // Finnhub first to protect the small EODHD daily allowance.
