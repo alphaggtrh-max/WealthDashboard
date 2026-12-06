@@ -10,7 +10,7 @@ The terminal provides a provider-backed watchlist, benchmark monitor, historical
 
 ### Market data configuration
 
-Add `EODHD_API_TOKEN` to Vercel Environment Variables. It powers quotes, historical charts, company fundamentals and the existing dividend forecast. Optionally add `FINNHUB_API_KEY` as a quote fallback. Redeploy after changing environment variables.
+Add `EODHistoricalData (or EODHD_API_TOKEN)` to Vercel Environment Variables. It powers quotes, historical charts, company fundamentals and the existing dividend forecast. Optionally add `FINNHUB_API_KEY` as a quote fallback. Redeploy after changing environment variables.
 
 - `/api/market`: quotes, provider status and FRED macro observations.
 - `/api/history`: historical daily prices for charting (EODHD).
