@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model Portfolio {
+  id          String     @id @default(cuid())
+  name        String
+  currency    String     @default("EUR")
+  description String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  positions   Position[]
+  transactions Transaction[]
+  @@index([name])
+}
+
+model Position {
+  id            String   @id @default(cuid())
+  portfolioId   String
+  symbol        String
+  name          String
+  quantity      Decimal  @db.Decimal(24, 10)
+  averagePrice  Decimal? @db.Decimal(20, 8)
+  currency      String   @default("EUR")
+  assetType     String   @default("stock")
+  updatedAt     DateTime @updatedAt
+  portfolio     Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  @@unique([portfolioId, symbol])
+  @@index([symbol])
+}
+
+model Transaction {
+  id           String   @id @default(cuid())
+  portfolioId  String
+  externalId   String?
+  symbol       String
+  type         String
+  quantity     Decimal  @db.Decimal(24, 10)
+  price        Decimal  @db.Decimal(20, 8)
+  fees         Decimal  @default(0) @db.Decimal(20, 8)
+  currency     String   @default("EUR")
+  executedAt   DateTime
+  source       String   @default("manual")
+  portfolio    Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  @@unique([portfolioId, externalId])
+  @@index([executedAt])
+  @@index([symbol])
+}
+
+model WatchlistItem {
+  id        String   @id @default(cuid())
+  symbol    String   @unique
+  name      String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model LedgerEntry {
+  id        String   @id @default(cuid())
+  type      String
+  amount    Decimal  @db.Decimal(20, 2)
+  currency  String   @default("EUR")
+  category  String
+  note      String?
+  entryDate DateTime
+  source    String   @default("manual")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([entryDate])
+  @@index([category])
+}
+
+model BudgetSetting {
+  id                String   @id @default("default")
+  monthlyIncome     Decimal  @default(0) @db.Decimal(20, 2)
+  monthlySavings    Decimal  @default(0) @db.Decimal(20, 2)
+  monthlyLeisure    Decimal  @default(0) @db.Decimal(20, 2)
+  monthlyOther      Decimal  @default(0) @db.Decimal(20, 2)
+  updatedAt         DateTime @updatedAt
+}
+
+model RecurringExpense {
+  id          String   @id @default(cuid())
+  name        String
+  amount      Decimal  @db.Decimal(20, 2)
+  category    String   @default("fixed")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model IncomeEntry {
+  id        String   @id @default(cuid())
+  label     String
+  amount    Decimal  @db.Decimal(20, 2)
+  month     String
+  createdAt DateTime @default(now())
+  @@index([month])
+}
+
+model CalculatorScenario {
+  id                  String   @id @default(cuid())
+  name                String
+  initialInvestment   Decimal  @default(0) @db.Decimal(20, 2)
+  monthlyContribution Decimal  @default(0) @db.Decimal(20, 2)
+  years               Int      @default(10)
+  annualReturn        Decimal  @default(7) @db.Decimal(8, 4)
+  annualFee           Decimal  @default(0) @db.Decimal(8, 4)
+  inflation           Decimal  @default(2) @db.Decimal(8, 4)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model AppPreference {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
