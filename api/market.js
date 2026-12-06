@@ -1,5 +1,4 @@
 // Vercel serverless market-data gateway. Finnhub primary; EODHD quota-limited fallback.
-const reserveEodhdCall = require("../lib/eodhd-quota");
 // Never synthesize prices.
 const EODHD = process.env.EODHD_API_TOKEN || process.env.EODHistoricalData;
 const FINNHUB = process.env.FINNHUB_API_KEY;
@@ -30,7 +29,7 @@ async function quote(symbol) {
     }catch(_){}
   }
   if(EODHD){
-    const budget=await reserveEodhdCall();
+    const budget=await require("../lib/eodhd-quota")();
     if(budget.allowed){
       const d=await getJson("https://eodhd.com/api/real-time/"+encodeURIComponent(clean)+"?api_token="+encodeURIComponent(EODHD)+"&fmt=json");
       const q=Array.isArray(d)?d[0]:d;
