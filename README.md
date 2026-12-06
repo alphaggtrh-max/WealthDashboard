@@ -1,36 +1,48 @@
 # WealthDashboard
 
-Personal portfolio dashboard and market-intelligence workspace.
+Personal market-intelligence and portfolio workspace built with **Next.js App Router, React and TypeScript**.
 
-**Start:** Open `index.html` (Personal Bloomberg Terminal). The original portfolio-first dashboard is preserved at `portfolio.html`; the established compatibility workspace is at `portfolio-tracker.html`.
+## Run locally
 
-## Personal Bloomberg Terminal
+```bash
+npm install
+npm run dev
+```
 
-The terminal provides a provider-backed watchlist, benchmark monitor, historical daily-price charts, company fundamentals, global financial headlines and FRED macro indicators. It refreshes quotes every 60 seconds, news every 5 minutes and macro observations hourly.
+Open http://localhost:3000.
 
-### Market data configuration
+## Application
 
-Add `EODHistoricalData (or EODHD_API_TOKEN)` to Vercel Environment Variables. It powers quotes, historical charts, company fundamentals and the existing dividend forecast. Optionally add `FINNHUB_API_KEY` as a quote fallback. Redeploy after changing environment variables.
+- `/` — Market overview and watchlist
+- `/portfolio` — Trading 212 read-only account sync
+- `/research` — EODHD historical prices and company fundamentals
+- `/news` — Public financial headlines and FRED macro observations
+- `/settings` — Provider configuration status
 
-- `/api/market`: quotes, provider status and FRED macro observations.
-- `/api/history`: historical daily prices for charting (EODHD).
-- `/api/company`: company profile, valuation, operating metrics, share statistics and analyst ratings (EODHD).
-- `/api/news`: public RSS headlines.
+The previous HTML workspaces remain available at `/terminal.html`, `/portfolio.html` and `/portfolio-tracker.html` during migration.
 
-Quotes refresh every 60 seconds in the browser. Actual real-time status, exchange coverage, historical depth and rate limits depend on the provider plan and exchange entitlements. Historical charts use daily EOD data, not intraday ticks. Company fundamentals are provider-reported and may lag filings. The terminal does not claim exchange-grade consolidated real-time data, options chains or order-book depth. No synthetic prices are displayed.
+## Environment variables
 
-Symbol formats are provider-specific; use suffixes such as `.US`, `.XETRA` or `.AS` where supported. The watchlist is stored in browser localStorage.
+Set these in Vercel → Project → Settings → Environment Variables:
 
-## Portfolio dashboard and Trading 212
+- `EODHistoricalData` — EOD Historical Data API token
+- `FINNHUB_API_KEY` — optional quote fallback
+- `TRADING212_API_KEY` — Trading 212 API key
+- `TRADING212_API_SECRET` — Trading 212 API secret
+- `TRADING212_ENV` — `live` or `demo`
 
-The portfolio workspace retains portfolio history, positions, transaction history, allocation analytics, Trading 212 read-only sync through the existing Homeserver bridge, JSON backup/restore and the classic CSV/import workflow at `portfolio-tracker.html`. Existing local browser data remains in browser storage; export JSON regularly.
+Never expose provider secrets in client-side code. Trading 212 integration is read-only.
 
-The Trading 212 bridge is read-only. API credentials remain on the Homeserver; the dashboard cannot place trades or move money.
+## API endpoints
 
-## Dividend forecast
+The existing Vercel serverless endpoints remain in place:
 
-The CSV-based dividend forecast uses the EODHD dividend history/corporate actions endpoint and Frankfurter reference FX rates. It estimates future distributions where no future distribution has been announced and labels estimates accordingly. Tax settings are simplified and not individualized tax advice.
+- `/api/market` — quotes, provider status and FRED macro observations
+- `/api/history` — EODHD daily historical prices
+- `/api/company` — EODHD company fundamentals
+- `/api/news` — public RSS aggregation
+- `/api/trading212` — read-only Trading 212 account summary and positions
 
-## Data quality and limitations
+Quote refresh cadence, real-time exchange entitlements, history depth and rate limits depend on provider plans. Historical charts use daily data, not intraday ticks.
 
-Prices, fundamentals, headlines and macro observations display source/timing information where available. Public RSS availability depends on publishers. FRED series are observations, not intraday market prices. This project is a personal research workspace, not investment advice.
+This is a personal research workspace, not investment advice.
