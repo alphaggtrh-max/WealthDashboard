@@ -24,6 +24,14 @@ Open http://localhost:3000.
 
 The previous HTML workspaces remain available for compatibility at `/terminal.html`, `/portfolio.html` and `/portfolio-tracker.html`. The calculator, income/budget and notebook tools now have native React routes; the full portfolio CSV/data-management workflow is still being migrated.
 
+## Database (Neon + Prisma)
+
+The project includes a Prisma 6 schema for portfolios, positions, transactions, watchlists, notebook ledger entries, income, recurring expenses, budget settings, calculator scenarios and app preferences. The pooled Neon connection is used at runtime via `DATABASE_URL`; `DATABASE_URL_UNPOOLED` is reserved for direct database administration and migrations. Prisma Client is generated during install.
+
+Add both connection strings to Vercel as Production (and Preview/Development if needed) environment variables. Do not commit real connection strings. After rotating any credentials that have been exposed, set the new values in Vercel.
+
+For the first schema setup from a trusted local environment, run `npx prisma db push`. For subsequent schema changes, create and apply migrations with `npx prisma migrate dev`, then deploy them with `npx prisma migrate deploy`.
+
 ## Environment variables
 
 Set these in Vercel → Project → Settings → Environment Variables:
