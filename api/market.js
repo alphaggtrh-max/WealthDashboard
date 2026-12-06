@@ -1,6 +1,6 @@
 // Vercel serverless market-data gateway.
 // EODHD is primary; Finnhub is an optional quote fallback. Never synthesize prices.
-const EODHD = process.env.EODHistoricalData || process.env.EODHD_API_TOKEN;
+const EODHD = process.env.EODHD_API_TOKEN || process.env.EODHistoricalData;
 const FINNHUB = process.env.FINNHUB_API_KEY;
 const FRED_SERIES = ["DFF", "DGS10", "DGS2", "CPIAUCSL", "UNRATE", "GDP"];
 
