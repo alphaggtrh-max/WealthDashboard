@@ -1,8 +1,8 @@
 // Historical EOD prices via EODHD. Provider coverage and plan determine availability.
-const TOKEN = process.env.EODHD_API_TOKEN;
+const TOKEN = process.env.EODHistoricalData || process.env.EODHD_API_TOKEN;
 function send(res,status,body){res.statusCode=status;res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","s-maxage=900, stale-while-revalidate=1800");res.end(JSON.stringify(body));}
 module.exports=async(req,res)=>{
-  if(!TOKEN)return send(res,503,{error:"Historical charts require EODHD_API_TOKEN in the Vercel environment."});
+  if(!TOKEN)return send(res,503,{error:"Historical charts require EODHistoricalData in the Vercel environment."});
   const symbol=String(req.query.symbol||"").trim().toUpperCase();
   if(!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
   const range=String(req.query.range||"1y");
