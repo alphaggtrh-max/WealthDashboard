@@ -25,7 +25,7 @@ The previous HTML workspaces remain available at `/terminal.html`, `/portfolio.h
 
 Set these in Vercel → Project → Settings → Environment Variables:
 
-- `EODHistoricalData` — EOD Historical Data API token
+- `EODHD_API_TOKEN` — EOD Historical Data API token
 - `FINNHUB_API_KEY` — optional quote fallback
 - `TRADING212_API_KEY` — Trading 212 API key
 - `TRADING212_API_SECRET` — Trading 212 API secret
