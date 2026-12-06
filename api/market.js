@@ -1,5 +1,6 @@
-// Vercel serverless market-data gateway.
-// EODHD is primary; Finnhub is an optional quote fallback. Never synthesize prices.
+// Vercel serverless market-data gateway. Finnhub primary; EODHD quota-limited fallback.
+const reserveEodhdCall = require("../lib/eodhd-quota");
+// Never synthesize prices.
 const EODHD = process.env.EODHD_API_TOKEN || process.env.EODHistoricalData;
 const FINNHUB = process.env.FINNHUB_API_KEY;
 const FRED_SERIES = ["DFF", "DGS10", "DGS2", "CPIAUCSL", "UNRATE", "GDP"];
@@ -17,7 +18,7 @@ async function getJson(url) {
 }
 async function quote(symbol) {
   const clean=String(symbol||"").trim().toUpperCase();
-  if(!/^[A-Z0-9.^_-]{1,24}(\\.[A-Z0-9]{1,8})?$/.test(clean))throw new Error("Invalid symbol");
+  if(!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(clean))throw new Error("Invalid symbol");
   // Finnhub first: routine dashboard refreshes do not consume EODHD's limited daily quota.
   if(FINNHUB){
     try{
