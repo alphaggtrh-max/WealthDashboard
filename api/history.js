@@ -1,5 +1,4 @@
 // Historical daily prices: Finnhub primary, EODHD quota-limited fallback.
-const reserveEodhdCall=require("../lib/eodhd-quota");
 // Finnhub uses US ticker symbols without the EODHD exchange suffix.
 const EODHD=process.env.EODHD_API_TOKEN||process.env.EODHistoricalData;
 const FINNHUB=process.env.FINNHUB_API_KEY;
@@ -15,6 +14,6 @@ module.exports=async(req,res)=>{
  const end=new Date(),start=new Date(Date.now()-days[range]*86400000),from=start.toISOString().slice(0,10),to=end.toISOString().slice(0,10),errors=[];
  // Finnhub first to protect the small EODHD daily allowance.
  if(FINNHUB){try{const data=await fromFinnhub(symbol,start,end);if(data.length)return send(res,200,{symbol,range,data,source:"Finnhub",updatedAt:new Date().toISOString()});errors.push("Finnhub returned no prices");}catch(e){errors.push(e.message);}}
- if(EODHD){const budget=await reserveEodhdCall();if(budget.allowed){try{const data=await fromEodhd(symbol,from,to);if(data.length)return send(res,200,{symbol,range,data,source:"EODHD",updatedAt:new Date().toISOString(),fallback:true,quotaRemaining:budget.remaining});errors.push("EODHD returned no prices");}catch(e){errors.push(e.message);}}else errors.push("EODHD fallback skipped: "+budget.reason+(budget.count?(" ("+budget.count+"/"+budget.limit+" used)"):""));}
+ if(EODHD){const budget=await require("../lib/eodhd-quota")();if(budget.allowed){try{const data=await fromEodhd(symbol,from,to);if(data.length)return send(res,200,{symbol,range,data,source:"EODHD",updatedAt:new Date().toISOString(),fallback:true,quotaRemaining:budget.remaining});errors.push("EODHD returned no prices");}catch(e){errors.push(e.message);}}else errors.push("EODHD fallback skipped: "+budget.reason+(budget.count?(" ("+budget.count+"/"+budget.limit+" used)"):""));}
  return send(res,FINNHUB||EODHD?502:503,{error:errors.length?"Historical data unavailable. "+errors.join(" | "):"Set FINNHUB_API_KEY and/or EODHD_API_TOKEN in Vercel."});
 };
