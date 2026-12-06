@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent, MouseEvent } from "react";
 
 type PricePoint = { date: string; close: number; volume: number };
 type HistoryResponse = { symbol: string; range: string; data: PricePoint[]; source: string; updatedAt: string; error?: string };
@@ -66,7 +67,7 @@ function PriceChart({ data, currency, activeIndex, setActiveIndex }: {
   const currencyFormat = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: currency || "USD", maximumFractionDigits: 2 }).format(value);
   const dateIndexes = Array.from(new Set([0, Math.floor((data.length - 1) / 3), Math.floor(2 * (data.length - 1) / 3), data.length - 1]));
 
-  function handleMove(event: React.MouseEvent<SVGSVGElement>) {
+  function handleMove(event: MouseEvent<SVGSVGElement>) {
     if (!svgRef.current || data.length === 0) return;
     const rect = svgRef.current.getBoundingClientRect();
     const relative = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
@@ -102,7 +103,6 @@ function PriceChart({ data, currency, activeIndex, setActiveIndex }: {
         <text x="0" y="292" fill="#8193a3" fontSize="11" letterSpacing="1.5">VOLUME</text>
         {dateIndexes.map(index => <text key={index} x={x(index)} y="375" fill="#8193a3" fontSize="12" textAnchor={index === 0 ? "start" : index === data.length - 1 ? "end" : "middle"}>{formatDate(data[index].date)}</text>)}
         {selected && <g pointerEvents="none"><line x1={selectedX} x2={selectedX} y1={top} y2={volumeBottom} stroke="#d8b15f" strokeDasharray="4 5" opacity=".8" /><circle cx={selectedX} cy={selectedY} r="7" fill="#0f1a24" stroke="#e8c879" strokeWidth="3" /></g>}
-        <rect x={left} y={top} width={right - left} height={bottom - top} fill="transparent" />
       </svg>
       <div className="chart-legend"><span><i className="legend-price" /> Closing price</span><span><i className="legend-volume" /> Daily volume</span><span>Source: EOD Historical Data</span></div>
     </div>
@@ -169,7 +169,7 @@ export default function Research() {
     void load(symbol, nextRange);
   }
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void load(symbol, range);
   }
