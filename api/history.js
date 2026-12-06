@@ -1,27 +1,10 @@
-// Historical EOD prices via EODHD. Provider coverage and plan determine availability.
-const TOKEN = process.env.EODHD_API_TOKEN || process.env.EODHistoricalData;
+// Historical daily prices: EODHD primary, Finnhub fallback.
+// Finnhub uses US ticker symbols without the EODHD exchange suffix.
+const EODHD=process.env.EODHD_API_TOKEN||process.env.EODHistoricalData;
+const FINNHUB=process.env.FINNHUB_API_KEY;
 function send(res,status,body){res.statusCode=status;res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","s-maxage=900, stale-while-revalidate=1800");res.end(JSON.stringify(body));}
-async function providerError(response){
-  const body=(await response.text()).trim().slice(0,500);
-  if(response.status===404)return "EODHD could not find this ticker (HTTP 404). Check the exchange suffix; examples: AAPL.US, SAP.XETRA. Provider response: "+(body||"Ticker not found");
-  return "EODHD HTTP "+response.status+(body?": "+body:"");
-}
-module.exports=async(req,res)=>{
-  if(!TOKEN)return send(res,503,{error:"Historical charts require EODHD_API_TOKEN in the Vercel environment."});
-  const symbol=String(req.query.symbol||"").trim().toUpperCase();
-  if(!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
-  const range=String(req.query.range||"1y");
-  const days={"1w":7,"1m":31,"3m":93,"6m":186,"1y":366,"2y":731,"5y":1827};
-  if(!days[range])return send(res,400,{error:"Unsupported range."});
-  const end=new Date(),start=new Date(Date.now()-days[range]*86400000);
-  const from=start.toISOString().slice(0,10),to=end.toISOString().slice(0,10);
-  try{
-    const url="https://eodhd.com/api/eod/"+encodeURIComponent(symbol)+"?api_token="+encodeURIComponent(TOKEN)+"&fmt=json&period=d&from="+from+"&to="+to;
-    const r=await fetch(url);
-    if(!r.ok)throw new Error(await providerError(r));
-    const raw=await r.json();if(!Array.isArray(raw))throw new Error(raw.message||"Unexpected EODHD historical-data response.");
-    const data=raw.map(x=>({date:x.date,close:Number(x.adjusted_close??x.close),volume:Number(x.volume||0)})).filter(x=>x.date&&Number.isFinite(x.close));
-    if(!data.length)throw new Error("EODHD returned no historical prices for "+symbol+". Check the ticker and exchange coverage.");
-    return send(res,200,{symbol,range,data,source:"EODHD",updatedAt:new Date().toISOString()});
-  }catch(e){return send(res,502,{error:e.message||"Historical data unavailable."});}
-};
+const days={"1w":7,"1m":31,"3m":93,"6m":186,"1y":366,"2y":731,"5y":1827};
+function symbolForFinnhub(s){return s.endsWith(".US")?s.slice(0,-3):s;}
+async function fromEodhd(symbol,from,to){const url="https://eodhd.com/api/eod/"+encodeURIComponent(symbol)+"?api_token="+encodeURIComponent(EODHD)+"&fmt=json&period=d&from="+from+"&to="+to;const r=await fetch(url);if(!r.ok){const body=(await r.text()).trim().slice(0,350);throw new Error("EODHD HTTP "+r.status+(body?": "+body:""));}const raw=await r.json();if(!Array.isArray(raw))throw new Error(raw.message||"Unexpected EODHD response");return raw.map(x=>({date:x.date,close:Number(x.adjusted_close??x.close),volume:Number(x.volume||0)})).filter(x=>x.date&&Number.isFinite(x.close));}
+async function fromFinnhub(symbol,start,end){const ticker=symbolForFinnhub(symbol);if(symbol.includes(".")&&!symbol.endsWith(".US"))throw new Error("Finnhub fallback currently supports US symbols; use EODHD for exchange-qualified non-US tickers.");const url="https://finnhub.io/api/v1/stock/candle?symbol="+encodeURIComponent(ticker)+"&resolution=D&from="+Math.floor(start.getTime()/1000)+"&to="+Math.floor(end.getTime()/1000)+"&token="+encodeURIComponent(FINNHUB);const r=await fetch(url);if(!r.ok)throw new Error("Finnhub HTTP "+r.status);const d=await r.json();if(d.s!=="ok"||!Array.isArray(d.c))throw new Error("Finnhub returned no daily candles ("+(d.s||"unknown")+").");return d.c.map((close,i)=>({date:new Date(d.t[i]*1000).toISOString().slice(0,10),close:Number(close),volume:Number(d.v?.[i]||0)})).filter(x=>Number.isFinite(x.close));}
+module.exports=async(req,res)=>{const symbol=String(req.query.symbol||"").trim().toUpperCase();if(!/^[A-Z0-9.^_-]{1,24}(\\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});const range=String(req.query.range||"1y");if(!days[range])return send(res,400,{error:"Unsupported range."});const end=new Date(),start=new Date(Date.now()-days[range]*86400000),from=start.toISOString().slice(0,10),to=end.toISOString().slice(0,10);const errors=[];if(EODHD){try{const data=await fromEodhd(symbol,from,to);if(data.length)return send(res,200,{symbol,range,data,source:"EODHD",updatedAt:new Date().toISOString()});errors.push("EODHD returned no prices");}catch(e){errors.push(e.message);}}if(FINNHUB){try{const data=await fromFinnhub(symbol,start,end);if(data.length)return send(res,200,{symbol,range,data,source:"Finnhub",updatedAt:new Date().toISOString(),fallback:true});errors.push("Finnhub returned no prices");}catch(e){errors.push(e.message);}}return send(res,EODHD||FINNHUB?502:503,{error:errors.length?"Historical data unavailable. "+errors.join(" | "):"Set EODHD_API_TOKEN and/or FINNHUB_API_KEY in Vercel."});};
