@@ -1,5 +1,4 @@
 // Company profile and metrics: Finnhub primary, EODHD quota-limited fallback.
-const reserveEodhdCall=require("../lib/eodhd-quota");
 const EODHD=process.env.EODHD_API_TOKEN||process.env.EODHistoricalData,FINNHUB=process.env.FINNHUB_API_KEY;
 function send(res,status,body){res.statusCode=status;res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","s-maxage=3600, stale-while-revalidate=7200");res.end(JSON.stringify(body));}
 const pick=(o,keys)=>{const out={};for(const k of keys)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")out[k]=o[k];return out};
@@ -10,6 +9,6 @@ module.exports=async(req,res)=>{
  if(!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
  const errors=[];
  if(FINNHUB){try{return send(res,200,{...(await finnhub(symbol)),updatedAt:new Date().toISOString()});}catch(e){errors.push(e.message);}}
- if(EODHD){const budget=await reserveEodhdCall();if(budget.allowed){try{return send(res,200,{...(await eodhd(symbol)),updatedAt:new Date().toISOString(),fallback:true,quotaRemaining:budget.remaining});}catch(e){errors.push(e.message);}}else errors.push("EODHD fallback skipped: "+budget.reason+(budget.count?(" ("+budget.count+"/"+budget.limit+" used)"):""));}
+ if(EODHD){const budget=await require("../lib/eodhd-quota")();if(budget.allowed){try{return send(res,200,{...(await eodhd(symbol)),updatedAt:new Date().toISOString(),fallback:true,quotaRemaining:budget.remaining});}catch(e){errors.push(e.message);}}else errors.push("EODHD fallback skipped: "+budget.reason+(budget.count?(" ("+budget.count+"/"+budget.limit+" used)"):""));}
  return send(res,FINNHUB||EODHD?502:503,{error:errors.length?"Company data unavailable. "+errors.join(" | "):"Set FINNHUB_API_KEY and/or EODHD_API_TOKEN in Vercel."});
 };
