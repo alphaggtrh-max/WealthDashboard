@@ -1,9 +1,9 @@
 // Compact company profile and key fundamentals via EODHD Fundamentals API.
-const TOKEN=process.env.EODHD_API_TOKEN;
+const TOKEN=process.env.EODHistoricalData||process.env.EODHD_API_TOKEN;
 function send(res,status,body){res.statusCode=status;res.setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","s-maxage=3600, stale-while-revalidate=7200");res.end(JSON.stringify(body));}
 const pick=(o,keys)=>{const out={};for(const k of keys)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")out[k]=o[k];return out};
 module.exports=async(req,res)=>{
- if(!TOKEN)return send(res,503,{error:"Company intelligence requires EODHD_API_TOKEN in Vercel."});
+ if(!TOKEN)return send(res,503,{error:"Company intelligence requires EODHistoricalData in Vercel."});
  const symbol=String(req.query.symbol||"").trim().toUpperCase();
  if(!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
  try{
