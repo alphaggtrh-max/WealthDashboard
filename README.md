@@ -29,7 +29,7 @@ The previous HTML workspaces remain available for compatibility at `/terminal.ht
 Set these in Vercel → Project → Settings → Environment Variables:
 
 - `EODHD_API_TOKEN` — EOD Historical Data API token
-- `FINNHUB_API_KEY` — optional supplementary provider and fallback for quotes, US daily candles and company profiles
+- `FINNHUB_API_KEY` — primary provider for quotes, US daily candles and company profiles\n- `KV_REST_API_URL` and `KV_REST_API_TOKEN` — shared Upstash Redis / Vercel KV REST credentials for the atomic EODHD daily quota counter (or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`)
 - `TRADING212_API_KEY` — Trading 212 API key
 - `TRADING212_API_SECRET` — Trading 212 API secret
 - `TRADING212_ENV` — `live` or `demo`
@@ -41,8 +41,8 @@ Never expose provider secrets in client-side code. Trading 212 integration is re
 The existing Vercel serverless endpoints remain in place:
 
 - `/api/market` — quotes, provider status and FRED macro observations
-- `/api/history` — EODHD daily historical prices with Finnhub US-symbol fallback
-- `/api/company` — EODHD company fundamentals with Finnhub profile/metrics fallback
+- `/api/history` — Finnhub-first daily history with EODHD fallback capped at 20 requests per UTC day
+- `/api/company` — Finnhub-first company profiles/metrics with EODHD fallback capped at 20 requests per UTC day
 - `/api/news` — public RSS aggregation
 - `/api/trading212` — read-only Trading 212 account summary and positions
 
