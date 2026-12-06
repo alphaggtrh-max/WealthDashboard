@@ -29,7 +29,8 @@ The previous HTML workspaces remain available for compatibility at `/terminal.ht
 Set these in Vercel → Project → Settings → Environment Variables:
 
 - `EODHD_API_TOKEN` — EOD Historical Data API token
-- `FINNHUB_API_KEY` — primary provider for quotes, US daily candles and company profiles\n- `KV_REST_API_URL` and `KV_REST_API_TOKEN` — shared Upstash Redis / Vercel KV REST credentials for the atomic EODHD daily quota counter (or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`)
+- `FINNHUB_API_KEY` — primary provider for quotes, US daily candles and company profiles
+- `KV_REST_API_URL` and `KV_REST_API_TOKEN` — shared Upstash Redis / Vercel KV REST credentials for the atomic EODHD daily quota counter (or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`)
 - `TRADING212_API_KEY` — Trading 212 API key
 - `TRADING212_API_SECRET` — Trading 212 API secret
 - `TRADING212_ENV` — `live` or `demo`
