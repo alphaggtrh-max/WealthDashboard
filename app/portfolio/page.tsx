@@ -31,7 +31,7 @@ export default function Portfolio(){
  const loadLocal=useCallback(()=>{
   let saved:SavedSnapshot|null=null;try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)saved=JSON.parse(raw) as SavedSnapshot}catch{}
   const legacy=legacySummary(readLegacy());setLegacyCost(legacy.cost);
-  if(saved&&Array.isArray(saved.positions)&&saved.positions.length){
+  if(saved&&Array.isArray(saved.positions)&&(saved.positions.length||Number(saved.totalValue)>0)){
    setPositions(saved.positions);setLast(saved.capturedAt?new Date(saved.capturedAt).toLocaleString():"Never");
    const sum=saved.positions.reduce((s,p)=>s+(Number(p.currentValue)||0),0),value=Number(saved.totalValue)||sum;
    const cash=Math.max(0,value-sum);
