@@ -4,7 +4,7 @@ type Position={ticker:string;name:string;quantity:number;currentPrice:number;cur
 type SavedSnapshot={positions:Position[];capturedAt:string;environment?:string;currency?:string;totalValue?:number};
 type LegacyState={assets?:any[];snapshots?:any[];deposits?:any[];cashBasisAdjustments?:any[]};
 type Point={date:string;value:number};
-const STORAGE_KEY="wealthdashboard-trading212-snapshot-v1",VALUE_KEY="wealthdashboard-portfolio-value-v1",LEGACY_KEY="portfolio-tracker-v1";
+const STORAGE_KEY="wealthdashboard-trading212-snapshot-v1",HISTORY_KEY="wealthdashboard-portfolio-history-v1",VALUE_KEY="wealthdashboard-portfolio-value-v1",LEGACY_KEY="portfolio-tracker-v1";
 const eur=(n:number)=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n);
 function readLegacy(){try{return JSON.parse(localStorage.getItem(LEGACY_KEY)||"null") as LegacyState|null}catch{return null}}
 function legacySummary(state:LegacyState|null){
@@ -31,15 +31,16 @@ export default function Portfolio(){
  const loadLocal=useCallback(()=>{
   let saved:SavedSnapshot|null=null;try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)saved=JSON.parse(raw) as SavedSnapshot}catch{}
   const legacy=legacySummary(readLegacy());setLegacyCost(legacy.cost);
+  let savedHistory:Point[]=[];try{const rawHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");if(Array.isArray(rawHistory))savedHistory=rawHistory.filter((x:any)=>x&&x.date&&Number.isFinite(Number(x.value))).map((x:any)=>({date:String(x.date),value:Number(x.value)}));}catch{}
   if(saved&&Array.isArray(saved.positions)&&(saved.positions.length||Number(saved.totalValue)>0)){
    setPositions(saved.positions);setLast(saved.capturedAt?new Date(saved.capturedAt).toLocaleString():"Never");
    const sum=saved.positions.reduce((s,p)=>s+(Number(p.currentValue)||0),0),value=Number(saved.totalValue)||sum;
    const cash=Math.max(0,value-sum);
-   setHistory(prev=>{const next=[...legacy.history];const date=(saved?.capturedAt||new Date().toISOString()).slice(0,10);if(!next.length||next[next.length-1].date!==date)next.push({date,value});else next[next.length-1]={date,value};return next;});
+   setHistory(()=>{const byDate=new Map<string,Point>();[...legacy.history,...savedHistory].forEach(point=>byDate.set(point.date,point));const date=(saved?.capturedAt||new Date().toISOString()).slice(0,10);byDate.set(date,{date,value});const next=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));try{localStorage.setItem(HISTORY_KEY,JSON.stringify(next));}catch{}return next;});
    setSource("Trading 212 snapshot");saveValue(value,saved.capturedAt||new Date().toISOString(),saved.currency||"EUR");
    if(cash>0)setPositions(saved.positions.map(p=>p));
   }else if(legacy.positions.length){
-   setPositions(legacy.positions);setLast("Legacy portfolio snapshot");setHistory(legacy.history);setSource("Classic portfolio tracker");saveValue(legacy.value,legacy.history.at(-1)?.date||new Date().toISOString(),"EUR");
+   setPositions(legacy.positions);setLast("Legacy portfolio snapshot");setHistory(()=>{const byDate=new Map<string,Point>();[...legacy.history,...savedHistory].forEach(point=>byDate.set(point.date,point));const next=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));return next;});setSource("Classic portfolio tracker");saveValue(legacy.value,legacy.history.at(-1)?.date||new Date().toISOString(),"EUR");
   }else{
    setPositions([]);setHistory([]);setSource("No portfolio snapshot");
    try{const raw=localStorage.getItem(VALUE_KEY);if(raw)setSavedValue(Number(JSON.parse(raw).value)||0)}catch{}
@@ -56,7 +57,7 @@ export default function Portfolio(){
    const snapshot:SavedSnapshot={positions:nextPositions,capturedAt,environment:d.environment,currency:d.currency,totalValue:Number(d.totalValue)||sum};
    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot));}catch{setError("Browser storage is full. The latest sync is visible but could not be saved locally.");}
    setPositions(nextPositions);setLast(new Date(capturedAt).toLocaleString());setSource("Trading 212");saveValue(snapshot.totalValue||sum,capturedAt,d.currency||"EUR");
-   setHistory(prev=>{const next=prev.filter(p=>p.date!==capturedAt.slice(0,10));return [...next,{date:capturedAt.slice(0,10),value:snapshot.totalValue||sum}].sort((a,b)=>a.date.localeCompare(b.date));});
+   setHistory(prev=>{const next=[...prev.filter(p=>p.date!==capturedAt.slice(0,10)),{date:capturedAt.slice(0,10),value:snapshot.totalValue||sum}].sort((a,b)=>a.date.localeCompare(b.date));try{localStorage.setItem(HISTORY_KEY,JSON.stringify(next));}catch{}return next;});
    setState("Connected · "+nextPositions.length+" positions"+(d.cached?" · cached":""));
   }catch(e:any){setState("Not connected");setError(e.message||"Trading 212 sync failed");}
  }
