@@ -13,7 +13,7 @@ function json(res, status, body) {
 }
 async function getJson(url) {
   const r = await fetch(url, { headers: { "User-Agent": "PersonalBloomberg/1.0" } });
-  if (!r.ok) throw new Error("Provider returned HTTP " + r.status);
+  if (!r.ok) { const body = (await r.text()).trim().replace(/\\s+/g, " ").slice(0, 180); throw new Error("Provider returned HTTP " + r.status + (body ? ": " + body : "")); }
   return r.json();
 }
 async function quote(symbol) {
