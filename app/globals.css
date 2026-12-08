@@ -181,3 +181,79 @@ body{background-image:linear-gradient(rgba(86,184,245,.025) 1px,transparent 1px)
 .watchlist-hint,.results-caption{font-size:9px;color:var(--muted);padding:11px 2px 6px}.equity-results{margin-top:5px;border:1px solid var(--line);border-radius:8px;overflow:hidden}.results-caption{padding:9px 11px;background:var(--panel2);letter-spacing:1px;font-weight:700}.equity-result,.tracked-equity{display:flex;align-items:center;gap:8px;padding:10px;border-top:1px solid var(--line)}.equity-result-main,.tracked-select{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:var(--text);cursor:pointer;display:flex;flex-direction:column;gap:4px}.equity-result-main b,.tracked-select b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.equity-result-main span,.tracked-select span{font-size:9px;color:var(--muted)}.add-equity{white-space:nowrap;border:1px solid #3c6179;background:#152b3b;color:var(--accent);border-radius:6px;padding:6px 9px;font-size:9px;font-weight:700;cursor:pointer}.add-equity:disabled{opacity:.55;cursor:default}.watchlist-divider{height:1px;background:var(--line);margin:18px 0}.watchlist-list-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.watchlist-list-heading h2{font-size:12px;margin:0 0 4px}.watchlist-list-heading span{font-size:9px;color:var(--muted)}.tracked-list{display:flex;flex-direction:column}.tracked-equity{border:1px solid transparent;border-radius:7px;padding:10px 7px}.tracked-equity.active{background:var(--accent-soft);border-color:#37617b}.remove-equity{width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:17px;cursor:pointer}.remove-equity:hover{background:#642e3b;color:#ff9eaa}.watchlist-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:27px 12px;color:var(--muted)}.watchlist-empty>span{font-size:24px;color:var(--accent);margin-bottom:9px}.watchlist-empty b{font-size:11px;color:var(--text)}.watchlist-empty p{max-width:245px;font-size:9px;line-height:1.6;margin:7px 0 0}.watchlist-footnote{font-size:8px;color:var(--muted);line-height:1.5;margin-top:13px}.watchlist-error{font-size:10px;line-height:1.5;color:var(--red);padding:10px;margin-top:8px;background:#512b351c;border-radius:7px}.watchlist-detail{display:flex;flex-direction:column;gap:14px;min-width:0}.equity-overview{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:20px}.equity-overview h2{font-size:22px;letter-spacing:-.4px;margin:7px 0 4px}.equity-overview p{font-size:10px;color:var(--muted);margin:0}.company-news-card{padding:19px}.news-live-label{font-size:8px;letter-spacing:1px;color:var(--green);border:1px solid #315242;border-radius:20px;padding:6px 9px;white-space:nowrap}.company-stories{display:flex;flex-direction:column}.company-story{padding:15px 2px;border-top:1px solid var(--line);color:var(--text);text-decoration:none}.company-story:first-child{border-top:0}.story-meta{display:flex;justify-content:space-between;gap:10px;font-size:8px;color:var(--muted)}.story-meta span:first-child{color:var(--accent);font-weight:700}.company-story h3{font-size:13px;line-height:1.5;margin:8px 0 5px}.company-story p{font-size:10px;line-height:1.6;color:var(--muted);margin:0 0 8px}.story-link{font-size:9px;color:var(--accent)}.company-story:hover h3{color:var(--accent)}.watchlist-loading{display:flex;align-items:center;gap:10px;padding:24px;color:var(--muted);font-size:10px}.watchlist-loading i{width:12px;height:12px;border:2px solid #465969;border-top-color:var(--accent);border-radius:50%;animation:research-spin .8s linear infinite}.watchlist-empty.compact{padding:35px 10px}.watchlist-select-empty{min-height:300px;display:grid;place-items:center}
 :root[data-theme="light"] .equity-search{background:#fff;border-color:#d5e0e9}:root[data-theme="light"] .equity-search input{color:#20384b}:root[data-theme="light"] .equity-results{border-color:#dce5ed}:root[data-theme="light"] .results-caption{background:#f2f6f9}:root[data-theme="light"] .add-equity{background:#eaf5fc;border-color:#b9d8eb;color:#126da5}:root[data-theme="light"] .tracked-equity.active{background:#eaf5fc;border-color:#b9d8eb}:root[data-theme="light"] .news-live-label{background:#e9f7f0;border-color:#bce5d0;color:#16734f}
 @media(max-width:900px){.watchlist-layout{grid-template-columns:minmax(250px,320px) minmax(0,1fr)}}@media(max-width:700px){.watchlist-layout{grid-template-columns:1fr}.watchlist-sidebar{order:0}.watchlist-detail{order:1}.equity-overview{align-items:flex-start;flex-direction:column}.watchlist-count{align-items:flex-start}.story-meta{flex-wrap:wrap}}
+
+
+/* Portfolio analytics dashboard */
+.portfolio-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.portfolio-kpis .stat-card{padding:17px;min-width:0}
+.portfolio-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:14px;margin-bottom:14px}
+.portfolio-wide{min-width:0}
+.portfolio-trend{width:100%;min-width:0}
+.portfolio-trend svg{display:block;width:100%;height:auto;overflow:visible}
+.portfolio-chart-labels,.portfolio-chart-dates{display:flex;justify-content:space-between;color:var(--muted);font-size:9px}
+.portfolio-chart-dates{margin-top:3px}
+.portfolio-chart-empty{min-height:180px;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);font-size:11px;line-height:1.6}
+.portfolio-allocation{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.portfolio-donut{width:170px;height:170px;flex:none;border-radius:50%;display:grid;place-items:center;position:relative}
+.portfolio-donut:after{content:"";position:absolute;inset:23px;border-radius:50%;background:var(--panel)}
+.portfolio-donut>div{z-index:1;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.portfolio-donut b{font-size:17px;letter-spacing:-.4px}
+.portfolio-donut span{font-size:8px;letter-spacing:1px;color:var(--muted)}
+.portfolio-legend{display:grid;gap:9px;flex:1;min-width:160px}
+.portfolio-legend>div{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:10px}
+.portfolio-legend i{width:8px;height:8px;border-radius:50%}
+.portfolio-legend span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.portfolio-legend b{font-variant-numeric:tabular-nums}
+.portfolio-calculator-sync{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:13px 16px;margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.portfolio-calculator-sync span{font-size:10px;color:var(--muted);flex:1}
+.portfolio-calculator-sync b{font-size:16px}
+.portfolio-calculator-sync a{font-size:10px;color:var(--accent);text-decoration:none;font-weight:700}
+.equity-overview-actions{display:flex;gap:8px;flex-wrap:wrap}
+.equity-result-main,.tracked-select{cursor:pointer;pointer-events:auto}
+.equity-result-main:hover b,.tracked-select:hover b{color:var(--accent)}
+.equity-result-main:focus-visible,.tracked-select:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:5px}
+.equity-overview-actions a{white-space:nowrap}
+/* Income and budget analytics */
+.income-analytics{margin-bottom:16px}
+.analytics-period{display:flex;flex-direction:column;gap:5px;min-width:150px;color:var(--muted);font-size:8px;font-weight:700;letter-spacing:1px}
+.analytics-period select{padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--text);font-size:10px;letter-spacing:0}
+.income-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:16px 0 20px}
+.income-kpis>div{padding:13px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;min-width:0}
+.income-kpis span{display:block;color:var(--muted);font-size:8px;letter-spacing:1px;font-weight:700}
+.income-kpis strong{display:block;font-size:20px;margin-top:8px;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.income-analytics-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(230px,1fr);gap:22px}
+.income-analytics-grid h3{font-size:11px;color:var(--text);margin:0 0 13px}
+.income-month-bars{display:grid;gap:9px}
+.income-month-row{display:grid;grid-template-columns:48px minmax(0,1fr) 75px;gap:9px;align-items:center;font-size:9px}
+.income-month-row>span{color:var(--muted)}
+.income-month-row>b{text-align:right;font-size:9px;font-variant-numeric:tabular-nums}
+.income-month-track{display:grid;gap:3px}
+.income-month-track i{display:block;height:7px;border-radius:5px;min-width:2px;max-width:100%}
+.income-bar{background:var(--green)}
+.expense-bar{background:var(--red)}
+.income-chart-legend{display:flex;gap:14px;margin:12px 0 0 57px;font-size:9px;color:var(--muted)}
+.income-chart-legend span{display:flex;align-items:center;gap:6px}
+.income-chart-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.income-category-list{display:grid;gap:12px}
+.income-category-list>div>div{display:flex;justify-content:space-between;gap:8px;font-size:9px;margin-bottom:5px}
+.income-category-list span{color:var(--muted)}
+.income-category-list b{font-variant-numeric:tabular-nums}
+.income-category-list>div>i{height:6px;display:block;background:var(--panel2);border-radius:8px;overflow:hidden}
+.income-category-list em{height:100%;display:block;background:var(--accent);border-radius:8px}
+.income-analytics-note{font-size:9px;color:var(--muted);line-height:1.6;margin:17px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+/* Research company discovery */
+.research-toolbar{flex-wrap:wrap}
+.research-company-search{position:relative;min-width:220px;flex:1 1 260px;display:flex;flex-direction:column;gap:6px}
+.research-company-search label{display:flex;flex-direction:column;gap:7px;margin:0}
+.research-company-search label>span{font-size:8px;letter-spacing:1.25px;font-weight:700;color:var(--muted)}
+.research-company-search input{height:36px;width:100%;padding:0 11px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--text);font-size:11px}
+.research-company-search>small{font-size:9px;color:var(--muted)}
+.research-company-search .research-search-error{color:var(--red)}
+.research-search-results{position:absolute;z-index:30;top:61px;left:0;right:0;max-height:270px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 30px #0005}
+.research-search-results button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:left}
+.research-search-results button:last-child{border-bottom:0}
+.research-search-results button:hover{background:var(--panel2)}
+.research-search-results b{font-size:10px}
+.research-search-results span{font-size:9px;color:var(--muted);white-space:nowrap}
+@media(max-width:1050px){.portfolio-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.portfolio-dashboard-grid{grid-template-columns:1fr}.income-analytics-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.income-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.income-kpis strong{font-size:16px}.portfolio-kpis{gap:7px}.portfolio-kpis .stat-card{padding:12px}.portfolio-kpis .stat-value{font-size:18px}.portfolio-donut{width:145px;height:145px}.portfolio-donut:after{inset:20px}.portfolio-calculator-sync{align-items:flex-start;flex-direction:column;gap:6px}.research-toolbar{align-items:stretch}.research-company-search{flex-basis:100%}.research-search-results{top:62px}}
