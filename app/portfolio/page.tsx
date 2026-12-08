@@ -12,7 +12,7 @@ function legacySummary(state:LegacyState|null){
  const snaps=state.snapshots.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  const latest=snaps[snaps.length-1],values=latest.values||{};
  const positions=state.assets.map(a=>{const value=Number(values[a.id])||0;const cost=(state.deposits||[]).filter(d=>d.assetId===a.id).reduce((s,d)=>s+(Number(d.amount)||0),0);return {ticker:String(a.ticker||a.isin||a.name||""),name:String(a.name||a.ticker||"Position"),quantity:Number(a.units)||0,currentPrice:Number(a.lastPrice)||0,currentValue:value,totalCost:cost,unrealizedProfitLoss:value-cost,currency:String(a.currency||"EUR")};}).filter(p=>p.currentValue>0);
- const history=snaps.map(s=>({date:String(s.date),value:Object.values(s.values||{}).reduce((n,v)=>n+(Number(v)||0),0)+(Number(s.cash)||0)})).filter(p=>p.value>0);
+ const history=snaps.map(s=>({date:String(s.date),value:Object.values(s.values||{}).reduce<number>((n,v)=>n+(Number(v)||0),0)+(Number(s.cash)||0)})).filter(p=>p.value>0);
  const value=history.at(-1)?.value||0;
  const cost=(state.deposits||[]).reduce((s,d)=>s+(Number(d.amount)||0),0)+(state.cashBasisAdjustments||[]).reduce((s,x)=>s+(Number(x.contribution??x.basis)||0),0);
  return {positions,value,cost,history};
