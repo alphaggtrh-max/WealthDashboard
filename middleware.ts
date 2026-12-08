@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 const COOKIE="wealth_access";
 const MAX_AGE=7*24*60*60;
-function decode(value:string){try{return Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))}catch{return new Uint8Array()}}
+function decode(value:string){try{const normalized=value.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(normalized+"=".repeat((4-normalized.length%4)%4)),c=>c.charCodeAt(0))}catch{return new Uint8Array()}}
 async function validToken(token:string,secret:string){
  const [issued,signature,...rest]=token.split(".");
  if(!issued||!signature||rest.length)return false;
