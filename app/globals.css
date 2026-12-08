@@ -257,3 +257,9 @@ body{background-image:linear-gradient(rgba(86,184,245,.025) 1px,transparent 1px)
 .research-search-results span{font-size:9px;color:var(--muted);white-space:nowrap}
 @media(max-width:1050px){.portfolio-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.portfolio-dashboard-grid{grid-template-columns:1fr}.income-analytics-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.income-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.income-kpis strong{font-size:16px}.portfolio-kpis{gap:7px}.portfolio-kpis .stat-card{padding:12px}.portfolio-kpis .stat-value{font-size:18px}.portfolio-donut{width:145px;height:145px}.portfolio-donut:after{inset:20px}.portfolio-calculator-sync{align-items:flex-start;flex-direction:column;gap:6px}.research-toolbar{align-items:stretch}.research-company-search{flex-basis:100%}.research-search-results{top:62px}}
+
+
+.market-instrument-link{display:inline-flex;flex-direction:column;gap:3px;color:var(--text);text-decoration:none}
+.market-instrument-link b{transition:color .15s}
+.market-instrument-link:hover b{color:var(--accent)}
+.market-instrument-link small{color:var(--muted)}
