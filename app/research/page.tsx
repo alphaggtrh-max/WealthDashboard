@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, MouseEvent } from "react";
 
+type EquityResult = { symbol:string; name:string; exchange?:string; source?:string };
 type PricePoint = { date: string; close: number; volume: number };
 type HistoryResponse = { symbol: string; range: string; data: PricePoint[]; source: string; updatedAt: string; error?: string };
 type CompanyResponse = {
@@ -117,6 +118,11 @@ export default function Research() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [companyQuery,setCompanyQuery]=useState("");
+  const [equityResults,setEquityResults]=useState<EquityResult[]>([]);
+  const [searchBusy,setSearchBusy]=useState(false);
+  const [searchError,setSearchError]=useState("");
+  const searchTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
 
   const load = useCallback(async (nextSymbol = symbol, nextRange = range) => {
     const cleanSymbol = nextSymbol.trim().toUpperCase();
@@ -142,7 +148,36 @@ export default function Research() {
     }
   }, [symbol, range]);
 
-  useEffect(() => { void load("AAPL.US", "1y"); }, []); // Load a useful default view on first visit.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("symbol") || "AAPL.US";
+    setSymbol(requested);
+    void load(requested, "1y");
+  }, []);
+
+  function updateCompanyQuery(value:string) {
+    setCompanyQuery(value);
+    setSearchError("");
+    if(searchTimer.current) clearTimeout(searchTimer.current);
+    if(value.trim().length<2){setEquityResults([]);setSearchBusy(false);return;}
+    searchTimer.current=setTimeout(async()=>{
+      setSearchBusy(true);
+      try{
+        const response=await fetch("/api/stocks?action=search&q="+encodeURIComponent(value.trim()));
+        const data=await response.json();
+        if(!response.ok) throw new Error(data.error||"Company search failed.");
+        setEquityResults(data.results||[]);
+        if(!(data.results||[]).length)setSearchError("No matching equities. Try a ticker or a shorter company name.");
+      }catch(error){setEquityResults([]);setSearchError(error instanceof Error?error.message:"Company search unavailable.");}
+      finally{setSearchBusy(false);}
+    },300);
+  }
+  function chooseEquity(item:EquityResult){
+    setSymbol(item.symbol);
+    setCompanyQuery(item.name);
+    setEquityResults([]);
+    setSearchError("");
+    void load(item.symbol,range);
+  }
 
   const stats = useMemo(() => {
     if (!history?.data?.length) return null;
@@ -177,11 +212,12 @@ export default function Research() {
   return (
     <>
       <header className="page-header research-header">
-        <div><div className="eyebrow">EQUITY INTELLIGENCE / EOD HISTORICAL DATA</div><h1>Research</h1><p className="muted">Historical market performance, trading activity and company fundamentals.</p></div>
-        <div className="research-source"><span className="source-live-dot" /> EODHD DATA FEED</div>
+        <div><div className="eyebrow">EQUITY INTELLIGENCE / HISTORICAL MARKET DATA</div><h1>Research</h1><p className="muted">Historical market performance, trading activity and company fundamentals.</p></div>
+        <div className="research-source"><span className="source-live-dot" /> {history?.source ? history.source.toUpperCase()+" DATA" : "MARKET DATA"}</div>
       </header>
 
       <form className="card research-toolbar" onSubmit={submit}>
+        <div className="research-company-search"><label><span>SEARCH COMPANY OR TICKER</span><input value={companyQuery} onChange={event=>updateCompanyQuery(event.target.value)} placeholder="NVIDIA, Apple, Google, NVDA…" autoComplete="off"/></label>{searchBusy&&<small>Searching equities…</small>}{searchError&&<small className="research-search-error">{searchError}</small>}{equityResults.length>0&&<div className="research-search-results">{equityResults.map(item=><button type="button" key={item.symbol} onClick={()=>chooseEquity(item)}><b>{item.name}</b><span>{item.symbol}{item.exchange?" · "+item.exchange:""}</span></button>)}</div>}</div>
         <label className="research-symbol-field"><span>INSTRUMENT / TICKER</span><input value={symbol} onChange={event => setSymbol(event.target.value.toUpperCase())} placeholder="AAPL.US" spellCheck={false} /></label>
         <div className="research-range-field"><span>HISTORICAL PERIOD</span><div className="research-range-tabs">{ranges.map(item => <button type="button" key={item.value} className={range === item.value ? "research-range active" : "research-range"} onClick={() => chooseRange(item.value)}>{item.label}</button>)}</div></div>
         <button className="button button-primary research-load" type="submit" disabled={busy}>{busy ? "Loading…" : "Load instrument"}</button>
