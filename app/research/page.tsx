@@ -36,9 +36,10 @@ function formatCompact(value: number) {
   return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 }
 
-function PriceChart({ data, currency, activeIndex, setActiveIndex }: {
+function PriceChart({ data, currency, source, activeIndex, setActiveIndex }: {
   data: PricePoint[];
   currency: string;
+  source?: string;
   activeIndex: number | null;
   setActiveIndex: (index: number | null) => void;
 }) {
@@ -105,7 +106,7 @@ function PriceChart({ data, currency, activeIndex, setActiveIndex }: {
         {dateIndexes.map(index => <text key={index} x={x(index)} y="375" fill="#8193a3" fontSize="12" textAnchor={index === 0 ? "start" : index === data.length - 1 ? "end" : "middle"}>{formatDate(data[index].date)}</text>)}
         {selected && <g pointerEvents="none"><line x1={selectedX} x2={selectedX} y1={top} y2={volumeBottom} stroke="#d8b15f" strokeDasharray="4 5" opacity=".8" /><circle cx={selectedX} cy={selectedY} r="7" fill="#0f1a24" stroke="#e8c879" strokeWidth="3" /></g>}
       </svg>
-      <div className="chart-legend"><span><i className="legend-price" /> Closing price</span><span><i className="legend-volume" /> Daily volume</span><span>Source: EOD Historical Data</span></div>
+      <div className="chart-legend"><span><i className="legend-price" /> Closing price</span><span><i className="legend-volume" /> Daily volume</span><span>Source: {source || "Market data provider"}</span></div>
     </div>
   );
 }
@@ -136,9 +137,14 @@ export default function Research() {
       if (!response.ok || result.error) throw new Error(result.error || `Historical data request failed (HTTP ${response.status}).`);
       if (!Array.isArray(result.data) || result.data.length === 0) throw new Error("No historical prices were returned for this instrument.");
       setHistory(result);
-      const companyResponse = await fetch(`/api/company?symbol=${encodeURIComponent(cleanSymbol)}`);
-      const companyResult = await companyResponse.json() as CompanyResponse;
-      setCompany(companyResponse.ok && !companyResult.error ? companyResult : null);
+      try {
+        const companyResponse = await fetch(`/api/company?symbol=${encodeURIComponent(cleanSymbol)}`);
+        const companyResult = await companyResponse.json() as CompanyResponse;
+        setCompany(companyResponse.ok && !companyResult.error ? companyResult : null);
+      } catch {
+        // Company fundamentals are optional; keep the historical price chart visible.
+        setCompany(null);
+      }
     } catch (reason) {
       setHistory(null);
       setCompany(null);
@@ -151,6 +157,7 @@ export default function Research() {
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("symbol") || "AAPL.US";
     setSymbol(requested);
+    setCompanyQuery(requested);
     void load(requested, "1y");
   }, []);
 
@@ -241,7 +248,7 @@ export default function Research() {
 
         <article className="card research-chart-card">
           <div className="card-heading research-chart-heading"><div><h2>Price performance</h2><p>Daily closing price and traded volume · {history.data.length} sessions</p></div><span className="source-tag">ADJUSTED CLOSE</span></div>
-          <PriceChart data={history.data} currency={currency} activeIndex={activeIndex} setActiveIndex={setActiveIndex} />
+          <PriceChart data={history.data} currency={currency} source={history.source} activeIndex={activeIndex} setActiveIndex={setActiveIndex} />
         </article>
 
         <section className="research-lower-grid">
