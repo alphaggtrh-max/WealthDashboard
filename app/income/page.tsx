@@ -11,6 +11,7 @@ const eur=(n:number)=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"
 const currentMonth=()=>new Date().toISOString().slice(0,7);
 const shift=(month:string,offset:number)=>{const [y,m]=month.split("-").map(Number);const d=new Date(Date.UTC(y,m-1+offset,1));return d.toISOString().slice(0,7)};
 const label=(m:string)=>new Date(m+"-01T12:00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+const monthLabel=(m:string)=>new Date(m+"-01T12:00:00").toLocaleDateString("en-GB",{month:"short",year:"2-digit"});
 const blankBudget:Budget={income:0,savings:0,leisure:0,other:0,expenses:[],incomes:[],assets:[]};
 function read<T>(key:string,fallback:T):T{try{const x=JSON.parse(localStorage.getItem(key)||"null");return x??fallback}catch{return fallback}}
 function write(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
