@@ -49,7 +49,8 @@ module.exports = async (req, res) => {
     const budget = await require("../lib/eodhd-quota")();
     if (budget.allowed) {
       try {
-        const data = await fromEodhd(symbol, from, to);
+        const eodSymbol = symbol.includes(".") ? symbol : symbol + ".US";
+        const data = await fromEodhd(eodSymbol, from, to);
         if (data.length) return send(res, 200, { symbol, range, data, source: "EODHD", updatedAt: new Date().toISOString(), fallback: Boolean(FINNHUB), quotaRemaining: budget.remaining, quotaStorage: budget.storage });
         errors.push("EODHD returned no prices");
       } catch (e) { errors.push(e.message); }
