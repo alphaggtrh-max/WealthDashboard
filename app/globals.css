@@ -263,3 +263,62 @@ body{background-image:linear-gradient(rgba(86,184,245,.025) 1px,transparent 1px)
 .market-instrument-link b{transition:color .15s}
 .market-instrument-link:hover b{color:var(--accent)}
 .market-instrument-link small{color:var(--muted)}
+
+
+/* Clickable portfolio allocation */
+.portfolio-donut-svg{width:178px;height:178px;flex:none;overflow:visible}
+.portfolio-donut-segment{cursor:pointer;transition:stroke-width .15s,filter .15s;outline:none}
+.portfolio-donut-segment:hover,.portfolio-donut-segment:focus{stroke-width:30;filter:brightness(1.12)}
+.portfolio-donut-total{font-size:15px;font-weight:800;fill:var(--text);letter-spacing:-.4px}
+.portfolio-donut-subtitle{font-size:7px;letter-spacing:1.2px;fill:var(--muted)}
+.portfolio-legend-item{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:4px 3px;border:0;border-radius:5px;background:transparent;color:var(--text);text-align:left;cursor:pointer;font:inherit;font-size:10px}
+.portfolio-legend-item:hover,.portfolio-legend-item.selected{background:var(--panel2)}
+.portfolio-legend-item i{width:8px;height:8px;border-radius:50%}
+.portfolio-legend-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.portfolio-legend-item b{font-variant-numeric:tabular-nums}
+.cash-legend{cursor:default}
+.portfolio-holding-detail{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.portfolio-holding-detail>div{display:flex;flex-direction:column;gap:3px;flex:1;min-width:140px}
+.portfolio-holding-detail>div span{font-size:8px;letter-spacing:1px;color:var(--muted)}
+.portfolio-holding-detail>div b{font-size:12px}
+.portfolio-holding-detail>div small{font-size:9px;color:var(--muted)}
+.portfolio-holding-detail>strong{font-size:14px}
+.portfolio-holding-detail>a,.portfolio-equity-link{color:var(--accent);text-decoration:none}
+.portfolio-holding-detail>a{font-size:10px;font-weight:700}
+.portfolio-holding-detail>button{border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
+.portfolio-equity-link{display:inline-flex;flex-direction:column;gap:3px}
+.portfolio-equity-link b{color:var(--text)}
+.portfolio-equity-link:hover b{color:var(--accent)}
+/* Unified month-by-month cash-flow workspace */
+.cashflow-header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cashflow-month-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 20px;margin:0 0 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+.cashflow-month-heading>div:first-child{display:flex;flex-direction:column;gap:4px}
+.cashflow-month-heading span,.cashflow-month-net span{font-size:8px;font-weight:800;letter-spacing:1.2px;color:var(--muted)}
+.cashflow-month-heading h2{margin:0;font-size:20px;letter-spacing:-.5px}
+.cashflow-month-heading small{font-size:9px;color:var(--muted)}
+.cashflow-month-net{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.cashflow-month-net b{font-size:21px;font-variant-numeric:tabular-nums}
+.cashflow-kpis{margin:0 0 14px}
+.cashflow-kpis>div small{display:block;margin-top:6px;color:var(--muted);font-size:9px}
+.cashflow-main-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.cashflow-editor{border-color:var(--accent)}
+.cashflow-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cashflow-form label,.cashflow-budget-grid label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:9px;font-weight:700}
+.cashflow-form input,.cashflow-form select,.cashflow-budget-grid input{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--text);font:inherit;font-size:11px}
+.cashflow-form .form-actions{grid-column:1/-1;display:flex;gap:8px}
+.cashflow-ledger .card-heading{align-items:center}
+.cashflow-baseline-tag{display:block;margin-top:4px;color:var(--muted);font-size:7px;letter-spacing:.7px}
+.cashflow-actions{display:flex;gap:9px;white-space:nowrap}
+.cashflow-empty{padding:30px;text-align:center;color:var(--muted);font-size:11px}
+.cashflow-analytics{margin-top:14px}
+.cashflow-chart-row>button{border:0;background:transparent;color:var(--muted);text-align:left;font:inherit;font-size:9px;cursor:pointer;text-decoration:underline;text-decoration-color:transparent}
+.cashflow-chart-row>button:hover{color:var(--accent);text-decoration-color:currentColor}
+.cashflow-budget{margin-top:14px}
+.cashflow-budget-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cashflow-template-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:15px}
+.cashflow-template-list>div{display:flex;justify-content:space-between;gap:10px;padding:9px 11px;background:var(--panel2);border:1px solid var(--line);border-radius:7px;font-size:10px}
+.cashflow-template-list span{min-width:0}
+.cashflow-template-list small{display:block;color:var(--muted);font-size:8px;margin-top:3px}
+.cashflow-template-list b{white-space:nowrap;font-size:9px}
+@media(max-width:900px){.cashflow-budget-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cashflow-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.cashflow-header-actions{justify-content:flex-start}.cashflow-month-heading{align-items:flex-start}.cashflow-month-net b{font-size:17px}.cashflow-form{grid-template-columns:1fr}.cashflow-budget-grid{grid-template-columns:1fr}.cashflow-template-list{grid-template-columns:1fr}.cashflow-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.portfolio-allocation{align-items:flex-start}.portfolio-donut-svg{width:145px;height:145px}.portfolio-holding-detail{gap:9px}}
