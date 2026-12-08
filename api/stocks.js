@@ -7,9 +7,9 @@ async function fetchJson(url,provider){const body=await fetchText(url,provider);
 function clean(s){return String(s||"").replace(/<!\[CDATA\[|\]\]>/g,"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16))).replace(/\s+/g," ").trim();}
 function tag(x,n){const m=x.match(new RegExp("<"+n+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+n+">","i"));return m?clean(m[1]):"";}
 const aliases=[
- ["NVIDIA","NVDA.US","NVIDIA Corporation","NASDAQ"],["NVIDIA CORPORATION","NVDA.US","NVIDIA Corporation","NASDAQ"],
+ ["NVIDIA","NVDA.US","NVIDIA Corporation","NASDAQ"],["NVDIA","NVDA.US","NVIDIA Corporation","NASDAQ"],["NVDA","NVDA.US","NVIDIA Corporation","NASDAQ"],["NVIDIA CORPORATION","NVDA.US","NVIDIA Corporation","NASDAQ"],
  ["APPLE","AAPL.US","Apple Inc.","NASDAQ"],["APPLE INC","AAPL.US","Apple Inc.","NASDAQ"],
- ["GOOGLE","GOOGL.US","Alphabet Inc. Class A","NASDAQ"],["ALPHABET","GOOGL.US","Alphabet Inc. Class A","NASDAQ"],
+ ["GOOGLE","GOOGL.US","Alphabet Inc. Class A","NASDAQ"],["GOOGL","GOOGL.US","Alphabet Inc. Class A","NASDAQ"],["GOOG","GOOG.US","Alphabet Inc. Class C","NASDAQ"],["ALPHABET","GOOGL.US","Alphabet Inc. Class A","NASDAQ"],
  ["MICROSOFT","MSFT.US","Microsoft Corporation","NASDAQ"],["AMAZON","AMZN.US","Amazon.com, Inc.","NASDAQ"],
  ["META","META.US","Meta Platforms, Inc.","NASDAQ"],["FACEBOOK","META.US","Meta Platforms, Inc.","NASDAQ"],
  ["TESLA","TSLA.US","Tesla, Inc.","NASDAQ"],["BROADCOM","AVGO.US","Broadcom Inc.","NASDAQ"],
@@ -21,7 +21,7 @@ function aliasResults(q){const n=q.trim().toUpperCase().replace(/\s+(INC\.?|CORP
 async function search(q){
  const errors=[],all=[];
  if(FINNHUB){try{const d=await fetchJson("https://finnhub.io/api/v1/search?q="+encodeURIComponent(q)+"&token="+encodeURIComponent(FINNHUB),"Finnhub search");all.push(...(d.result||[]).filter(x=>x.type==="Common Stock"||/stock/i.test(x.type||"")).slice(0,12).map(x=>({symbol:x.symbol,name:x.description||x.displaySymbol,exchange:x.primaryExchange||"",type:x.type||"Equity",source:"Finnhub"})));}catch(e){errors.push(e.message);}}
- if(!all.length&&EODHD){try{const d=await fetchJson("https://eodhd.com/api/search/"+encodeURIComponent(q)+"?api_token="+encodeURIComponent(EODHD)+"&fmt=json","EODHD search");all.push(...(Array.isArray(d)?d:[]).slice(0,12).map(x=>({symbol:x.Code+(x.Exchange?"."+x.Exchange:""),name:x.Name||x.Code,exchange:x.Exchange||"",type:x.Type||"Equity",source:"EODHD"})));}catch(e){errors.push(e.message);}}
+ if(!all.length&&EODHD){try{const budget=await require("../lib/eodhd-quota")(1);if(!budget.allowed)throw Error("EODHD search skipped: "+budget.reason);const d=await fetchJson("https://eodhd.com/api/search/"+encodeURIComponent(q)+"?api_token="+encodeURIComponent(EODHD)+"&fmt=json","EODHD search");all.push(...(Array.isArray(d)?d:[]).slice(0,12).map(x=>({symbol:x.Code+(x.Exchange?"."+x.Exchange:""),name:x.Name||x.Code,exchange:x.Exchange||"",type:x.Type||"Equity",source:"EODHD"})));}catch(e){errors.push(e.message);}}
  if(!all.length)all.push(...aliasResults(q));
  if(!all.length&&errors.length)throw Error(errors.join(" | "));
  return all.filter((x,i,a)=>x.symbol&&a.findIndex(y=>y.symbol===x.symbol)===i).slice(0,12);
