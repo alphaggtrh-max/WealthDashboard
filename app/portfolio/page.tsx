@@ -62,7 +62,7 @@ export default function Portfolio(){
   }catch(e:any){setState("Not connected");setError(e.message||"Trading 212 sync failed");}
  }
  useEffect(()=>{loadLocal();fetch("/api/trading212").then(r=>r.json()).then(d=>{if(!d.configured)setState(d.message||"API credentials not configured");else if(d.rateLimited){setState("Rate limit cooldown");setRetryAfter(Number(d.retryAfter)||0);}else if(d.connected)setState("Connected · cached snapshot available");else setState(current=>current.startsWith("Restored")?current:"API configured · ready for manual sync");}).catch(()=>setState(current=>current.startsWith("Restored")?current:"Connection unavailable"));const onStorage=(e:StorageEvent)=>{if(e.key===STORAGE_KEY||e.key===LEGACY_KEY)loadLocal()};window.addEventListener("storage",onStorage);window.addEventListener("focus",loadLocal);return()=>{window.removeEventListener("storage",onStorage);window.removeEventListener("focus",loadLocal)}},[loadLocal]);
- const total=useMemo(()=>{const sum=positions.reduce((a,p)=>a+(Number(p.currentValue)||0),0);return sum>0?sum:savedValue},[positions,savedValue]);
+ const total=useMemo(()=>{const sum=positions.reduce((a,p)=>a+(Number(p.currentValue)||0),0);return savedValue>0?savedValue:sum},[positions,savedValue]);
  const invested=positions.reduce((a,p)=>a+(Number(p.totalCost)||0),0),pnl=positions.reduce((a,p)=>a+(Number(p.unrealizedProfitLoss)||0),0),returnPct=invested?pnl/invested*100:0;
  const allocation=positions.filter(p=>p.currentValue>0).sort((a,b)=>b.currentValue-a.currentValue),sumPositions=allocation.reduce((s,p)=>s+p.currentValue,0),cash=Math.max(0,total-sumPositions);
  const colors=["#56b8f5","#d8b15f","#49d5a2","#a78bfa","#ff7184","#e88b55","#6fc5bc","#9ba8b5"];
