@@ -26,7 +26,7 @@ module.exports=async(req,res)=>{
  if(!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(symbol))return send(res,400,{error:"Invalid symbol."});
  const errors=[];
  if(FINNHUB){try{return send(res,200,{...(await finnhub(symbol)),updatedAt:new Date().toISOString()});}catch(e){errors.push(e.message);}}
- if(EODHD){const budget=await require("../lib/eodhd-quota")();if(budget.allowed){try{return send(res,200,{...(await eodhd(symbol)),updatedAt:new Date().toISOString(),fallback:Boolean(FINNHUB),quotaRemaining:budget.remaining,quotaStorage:budget.storage});}catch(e){errors.push(e.message);}}else errors.push("EODHD fallback skipped: "+budget.reason);}
+ if(EODHD){const budget=await require("../lib/eodhd-quota")(10);if(budget.allowed){try{return send(res,200,{...(await eodhd(symbol)),updatedAt:new Date().toISOString(),fallback:Boolean(FINNHUB),quotaRemaining:budget.remaining,quotaStorage:budget.storage});}catch(e){errors.push(e.message);}}else errors.push("EODHD fallback skipped: "+budget.reason);}
  if(!FINNHUB&&!EODHD)errors.push("Set FINNHUB_API_KEY and/or EODHD_API_TOKEN in Vercel.");
  return send(res,FINNHUB||EODHD?502:503,{error:"Company data unavailable. "+errors.join(" | ")});
 };
