@@ -53,7 +53,7 @@ export default function Portfolio(){
    if(!r.ok||d.error){setRetryAfter(Number(d.retryAfter)||0);throw Error(d.error||"Sync failed");}
    if(!d.configured)throw Error(d.message||"Trading 212 API credentials are not configured in Vercel.");
    const nextPositions=Array.isArray(d.positions)?d.positions:[];
-   const capturedAt=d.capturedAt||new Date().toISOString(),sum=nextPositions.reduce((s,p)=>s+(Number(p.currentValue)||0),0);
+   const capturedAt=d.capturedAt||new Date().toISOString(),sum=nextPositions.reduce((s:number,p:any)=>s+(Number(p.currentValue)||0),0);
    const snapshot:SavedSnapshot={positions:nextPositions,capturedAt,environment:d.environment,currency:d.currency,totalValue:Number(d.totalValue)||sum};
    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot));}catch{setError("Browser storage is full. The latest sync is visible but could not be saved locally.");}
    setPositions(nextPositions);setLast(new Date(capturedAt).toLocaleString());setSource("Trading 212");saveValue(snapshot.totalValue||sum,capturedAt,d.currency||"EUR");
