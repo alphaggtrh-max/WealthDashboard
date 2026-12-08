@@ -42,7 +42,7 @@ export default function Portfolio(){
   }else if(legacy.positions.length){
    setPositions(legacy.positions);setLast("Legacy portfolio snapshot");setHistory(()=>{const byDate=new Map<string,Point>();[...legacy.history,...savedHistory].forEach(point=>byDate.set(point.date,point));const next=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));return next;});setSource("Classic portfolio tracker");saveValue(legacy.value,legacy.history.at(-1)?.date||new Date().toISOString(),"EUR");
   }else{
-   setPositions([]);setHistory([]);setSource("No portfolio snapshot");
+   setPositions([]);setHistory(savedHistory);setSource("No portfolio snapshot");
    try{const raw=localStorage.getItem(VALUE_KEY);if(raw)setSavedValue(Number(JSON.parse(raw).value)||0)}catch{}
   }
  },[saveValue]);
