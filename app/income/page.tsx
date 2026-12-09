@@ -34,7 +34,7 @@ export default function Income(){
   const baselineDates=ledger.filter(x=>x.source==="budget"&&x.date).map(x=>x.date.slice(0,7)).sort();
   const realDates=ledger.filter(x=>x.source!=="budget"&&x.date).map(x=>x.date.slice(0,7)).sort();
   const legacyExtraDates=(b.incomes||[]).map(x=>x.month||"").filter(Boolean).sort();
-  const first=localStorage.getItem(START)||baselineDates[0]||realDates[0]||legacyExtraDates[0]||currentMonth();
+  const storedStart=localStorage.getItem(START)||currentMonth();const first=[ "2026-10",storedStart,...baselineDates,...realDates,...legacyExtraDates].filter(Boolean).sort()[0];
   localStorage.setItem(START,first);setStartMonth(first);setBudget(b);
   const skipped=new Set<string>(read<string[]>(SKIPPED,[]));
   for(const m of monthRange(first,currentMonth()))ledger=seedMonthRows(ledger,b,first,m,skipped);
