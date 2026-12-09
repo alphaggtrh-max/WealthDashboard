@@ -6,7 +6,9 @@ export const runtime = "nodejs";
 
 const WINDOW_SECONDS = 15 * 60;
 const MAX_ATTEMPTS = 5;
+const LOCKOUT_SECONDS = 15 * 60;
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
+const LOCK_PREFIX = "wealthdashboard:auth:lock:";
 
 function getPrisma() {
   const global = globalThis as typeof globalThis & { __wealthDashboardPrisma?: PrismaClient };
@@ -22,18 +24,44 @@ function response(body: Record<string, unknown>, status: number, retryAfter?: nu
   return result;
 }
 
+function getClientIp(request: NextRequest) {
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  return (forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown").slice(0, 128);
+}
+
+function getIpHash(ip: string) {
+  return createHash("sha256").update(ip).digest("hex");
+}
+
+async function getLockout(ip: string) {
+  const key = LOCK_PREFIX + getIpHash(ip);
+  const rows = await getPrisma().$queryRawUnsafe<Array<{ value: string }>>(
+    'SELECT "value" FROM "AppPreference" WHERE "key" = $1',
+    key
+  );
+  const until = Number(rows?.[0]?.value || 0);
+  const retryAfter = Math.max(0, until - Math.floor(Date.now() / 1000));
+  if (retryAfter === 0 && until > 0) {
+    await getPrisma().$executeRawUnsafe('DELETE FROM "AppPreference" WHERE "key" = $1', key);
+  }
+  return retryAfter;
+}
+
 async function reserveLoginAttempt(ip: string) {
   const now = Math.floor(Date.now() / 1000);
   const windowStart = Math.floor(now / WINDOW_SECONDS) * WINDOW_SECONDS;
-  const retryAfter = Math.max(1, windowStart + WINDOW_SECONDS - now);
-  const ipHash = createHash("sha256").update(ip).digest("hex");
+  const ipHash = getIpHash(ip);
   const key = `wealthdashboard:auth:login:${ipHash}:${windowStart}`;
+  const lockKey = LOCK_PREFIX + ipHash;
   const prisma = getPrisma();
 
-  // Share the same small key/value table already used by the app's API quota counter.
   await prisma.$executeRawUnsafe(
     'CREATE TABLE IF NOT EXISTS "AppPreference" ("key" TEXT PRIMARY KEY, "value" TEXT NOT NULL, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP)'
   );
+
+  const existingLock = await getLockout(ip);
+  if (existingLock > 0) return { allowed: false, retryAfter: existingLock };
+
   const rows = await prisma.$queryRawUnsafe<Array<{ count: number }>>(
     'INSERT INTO "AppPreference" ("key", "value", "updatedAt") VALUES ($1, \'1\', NOW()) ' +
     'ON CONFLICT ("key") DO UPDATE SET "value" = (CAST("AppPreference"."value" AS INTEGER) + 1)::text, "updatedAt" = NOW() ' +
@@ -43,22 +71,44 @@ async function reserveLoginAttempt(ip: string) {
   const count = Number(rows?.[0]?.count);
   if (!Number.isFinite(count)) throw new Error("Login rate-limit counter returned an invalid result");
 
-  // Keep the rate-limit table bounded without storing raw IP addresses.
+  if (count > MAX_ATTEMPTS) {
+    const lockUntil = now + LOCKOUT_SECONDS;
+    await prisma.$executeRawUnsafe(
+      'INSERT INTO "AppPreference" ("key", "value", "updatedAt") VALUES ($1, $2, NOW()) ' +
+      'ON CONFLICT ("key") DO UPDATE SET "value" = GREATEST(CAST("AppPreference"."value" AS BIGINT), CAST($2 AS BIGINT))::text, "updatedAt" = NOW()',
+      lockKey,
+      String(lockUntil)
+    );
+    return { allowed: false, retryAfter: LOCKOUT_SECONDS };
+  }
+
   await prisma.$executeRawUnsafe(
     'DELETE FROM "AppPreference" WHERE "key" LIKE \'wealthdashboard:auth:login:%\' AND "updatedAt" < NOW() - INTERVAL \'1 day\''
   );
-
-  return { allowed: count <= MAX_ATTEMPTS, retryAfter };
+  return { allowed: true, retryAfter: 0 };
 }
 
 async function clearLoginAttempts(ip: string) {
   const now = Math.floor(Date.now() / 1000);
   const windowStart = Math.floor(now / WINDOW_SECONDS) * WINDOW_SECONDS;
-  const ipHash = createHash("sha256").update(ip).digest("hex");
+  const ipHash = getIpHash(ip);
   await getPrisma().$executeRawUnsafe(
-    'DELETE FROM "AppPreference" WHERE "key" = $1',
-    `wealthdashboard:auth:login:${ipHash}:${windowStart}`
+    'DELETE FROM "AppPreference" WHERE "key" = $1 OR "key" = $2',
+    `wealthdashboard:auth:login:${ipHash}:${windowStart}`,
+    LOCK_PREFIX + ipHash
   );
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    await getPrisma().$executeRawUnsafe(
+      'CREATE TABLE IF NOT EXISTS "AppPreference" ("key" TEXT PRIMARY KEY, "value" TEXT NOT NULL, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP)'
+    );
+    const retryAfter = await getLockout(getClientIp(request));
+    return response({ locked: retryAfter > 0, retryAfter }, 200);
+  } catch {
+    return response({ locked: false, retryAfter: 0 }, 200);
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -84,19 +134,16 @@ export async function POST(request: NextRequest) {
     return response({ error: "Please enter a valid password." }, 400);
   }
 
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  const ip = (forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown").slice(0, 128);
-
+  const ip = getClientIp(request);
   let limit: { allowed: boolean; retryAfter: number };
   try {
     limit = await reserveLoginAttempt(ip);
   } catch {
-    // Fail closed: do not silently disable brute-force protection if shared storage is unavailable.
     return response({ error: "Login is temporarily unavailable. Please try again shortly." }, 503);
   }
   if (!limit.allowed) {
     return response(
-      { error: "Too many login attempts. Please wait before trying again.", retryAfter: limit.retryAfter },
+      { error: "Too many login attempts. Password entry is locked for 15 minutes.", retryAfter: limit.retryAfter },
       429,
       limit.retryAfter
     );
@@ -111,7 +158,7 @@ export async function POST(request: NextRequest) {
   try {
     await clearLoginAttempts(ip);
   } catch {
-    // A successful authentication remains valid; the fixed window expires automatically.
+    // The lockout still expires automatically after 15 minutes.
   }
 
   const issued = Math.floor(Date.now() / 1000).toString();
