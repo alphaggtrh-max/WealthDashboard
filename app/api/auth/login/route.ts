@@ -34,7 +34,7 @@ async function reserveLoginAttempt(ip: string) {
   await prisma.$executeRawUnsafe(
     'CREATE TABLE IF NOT EXISTS "AppPreference" ("key" TEXT PRIMARY KEY, "value" TEXT NOT NULL, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP)'
   );
-  const rows = await prisma.$queryRawUnsafe(
+  const rows = await prisma.$queryRawUnsafe<Array<{ count: number }>>(
     'INSERT INTO "AppPreference" ("key", "value", "updatedAt") VALUES ($1, \'1\', NOW()) ' +
     'ON CONFLICT ("key") DO UPDATE SET "value" = (CAST("AppPreference"."value" AS INTEGER) + 1)::text, "updatedAt" = NOW() ' +
     'RETURNING CAST("value" AS INTEGER) AS count',
