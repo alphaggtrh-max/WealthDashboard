@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
       ledgerEntries,
       incomeEntries,
       calculatorScenarios,
+      legacyDataPreference,
     ] = await Promise.all([
       prisma.portfolio.findMany({
         orderBy: { updatedAt: "desc" },
@@ -66,6 +67,7 @@ export async function GET(request: NextRequest) {
       prisma.ledgerEntry.findMany({ orderBy: { entryDate: "desc" }, take: 100 }),
       prisma.incomeEntry.findMany({ orderBy: { month: "desc" }, take: 24 }),
       prisma.calculatorScenario.findMany({ orderBy: { updatedAt: "desc" } }),
+      prisma.appPreference.findUnique({ where: { key: "legacy_browser_data_v1" } }),
     ]);
 
     const serializedPortfolios = portfolios.map((portfolio) => ({
@@ -98,6 +100,11 @@ export async function GET(request: NextRequest) {
         source: transaction.source,
       })),
     }));
+
+    let legacyData: unknown = null;
+    if (legacyDataPreference?.value) {
+      try { legacyData = JSON.parse(legacyDataPreference.value); } catch { legacyData = null; }
+    }
 
     const positionCount = serializedPortfolios.reduce(
       (total, portfolio) => total + portfolio.positions.length,
@@ -157,6 +164,7 @@ export async function GET(request: NextRequest) {
           amount: decimal(entry.amount),
           month: entry.month,
         })),
+        legacyData,
         calculatorScenarios: calculatorScenarios.map((scenario) => ({
           id: scenario.id,
           name: scenario.name,
