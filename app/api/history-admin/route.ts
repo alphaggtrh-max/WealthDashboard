@@ -10,7 +10,10 @@ function cleanSymbol(value: unknown): string | null {
   return raw;
 }
 function providerSymbol(symbol: string): string {
-  return symbol.includes(".") ? symbol : symbol + ".US";
+  const suffix = symbol.includes(".") ? symbol.split(".").pop() || "" : "";
+  const exchanges = new Set(["US", "AS", "XETRA", "F", "LSE", "TO", "PA", "SW", "MI", "MC", "HK", "T", "AU", "V", "NE", "ST", "OL", "CO", "BR", "VI", "WA", "SG", "KS", "KQ", "HE", "IR"]);
+  if (exchanges.has(suffix)) return symbol;
+  return symbol.includes(".") ? symbol.replace(/\./g, "-") + ".US" : symbol + ".US";
 }
 async function readSymbols(url: string): Promise<string[]> {
   const response = await fetch(url, { headers: { "User-Agent": "WealthDashboard/2.2" }, cache: "no-store" });
@@ -69,7 +72,7 @@ export async function POST(request: NextRequest) {
     const warnings: string[] = [];
     const lists = [
       ["S&P 500", "https://raw.githubusercontent.com/zyhe16/top-us-stock-tickers/main/tickers/sp500.csv"],
-      ["Nasdaq-100", "https://raw.githubusercontent.com/Gary-Strauss/nasdaq100-scraper/main/data/nasdaq100_constituents.csv"],
+      ["Nasdaq-100", "https://raw.githubusercontent.com/Gary-Strauss/NASDAQ100_Constituents/master/data/nasdaq100_constituents.csv"],
     ] as const;
     const indexCounts: Record<string, number> = {};
     for (const [label, url] of lists) {
