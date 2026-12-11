@@ -20,6 +20,13 @@ type MigrationResult = {
   portfolioAssets?: number;
   portfolioSnapshots?: number;
   notebookEntries?: number;
+  error?: string;
+};
+
+type NormalizeResult = {
+  ok?: boolean;
+  datasetCount?: number;
+  counts?: Record<string, number>;
   message?: string;
   error?: string;
 };
@@ -27,43 +34,55 @@ type MigrationResult = {
 export default function CloudDataMigration() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<MigrationResult | null>(null);
+  const [normalized, setNormalized] = useState<NormalizeResult | null>(null);
+
+  async function normalizeCloudBackup() {
+    const response = await fetch("/api/normalize-legacy", {
+      method:"POST",
+      credentials:"same-origin",
+      headers:{"Content-Type":"application/json"},
+      body:"{}",
+    });
+    const data = await response.json() as NormalizeResult;
+    if (!response.ok) throw new Error(data.error || "Die Strukturierung ist fehlgeschlagen.");
+    setNormalized(data);
+  }
 
   async function migrate() {
     setBusy(true);
     setResult(null);
+    setNormalized(null);
     try {
       const storage: Record<string, unknown> = {};
       for (const key of DATA_KEYS) {
         const raw = localStorage.getItem(key);
         if (raw === null) continue;
-        try {
-          storage[key] = JSON.parse(raw);
-        } catch {
-          storage[key] = raw;
-        }
+        try { storage[key] = JSON.parse(raw); }
+        catch { storage[key] = raw; }
       }
 
       if (!Object.keys(storage).length) {
-        setResult({error: "In diesem Browser wurden keine bisherigen WealthDashboard-Daten gefunden. Öffne zuerst den klassischen Portfolio-Workspace im selben Browser."});
+        setResult({error:"In diesem Browser wurden keine bisherigen WealthDashboard-Daten gefunden. Du kannst stattdessen das bereits gespeicherte Cloud-Backup strukturieren."});
         return;
       }
 
       const response = await fetch("/api/migrate-legacy", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        credentials: "same-origin",
-        body: JSON.stringify({
-          format: "wealthdashboard-browser-migration",
-          version: 1,
-          exportedAt: new Date().toISOString(),
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        credentials:"same-origin",
+        body:JSON.stringify({
+          format:"wealthdashboard-browser-migration",
+          version:1,
+          exportedAt:new Date().toISOString(),
           storage,
         }),
       });
       const data = await response.json() as MigrationResult;
       if (!response.ok) throw new Error(data.error || "Die Übertragung ist fehlgeschlagen.");
       setResult(data);
+      await normalizeCloudBackup();
     } catch (error) {
-      setResult({error: error instanceof Error ? error.message : "Unbekannter Fehler bei der Übertragung."});
+      setResult({error:error instanceof Error ? error.message : "Unbekannter Fehler bei der Übertragung."});
     } finally {
       setBusy(false);
     }
@@ -74,19 +93,22 @@ export default function CloudDataMigration() {
       <div className="card-heading">
         <div>
           <h2>Browser-Daten in die Cloud übertragen</h2>
-          <p>Überträgt vorhandene Portfolio-, Budget- und Notizbuchdaten aus diesem Browser in deine Neon-Datenbank.</p>
+          <p>Überträgt vorhandene Portfolio-, Budget- und Notizbuchdaten in deine Neon-Datenbank und strukturiert sie anschließend in getrennte Datenbereiche.</p>
         </div>
       </div>
-      <p className="muted small">Die lokalen Originaldaten bleiben unverändert. Die Übertragung kann bei Bedarf erneut ausgeführt werden; sie ersetzt nur den gespeicherten Cloud-Backup-Stand und erzeugt keine doppelten Portfolio-Einträge.</p>
-      <button className="button button-primary" type="button" onClick={migrate} disabled={busy}>
-        {busy ? "Daten werden übertragen…" : "Lokale Daten jetzt migrieren"}
-      </button>
+      <p className="muted small">Die lokalen Originaldaten und das vollständige Cloud-Backup bleiben erhalten. Die Übertragung kann erneut ausgeführt werden, ohne doppelte Datensätze anzulegen.</p>
+      <div style={{display:"flex",gap:".65rem",flexWrap:"wrap"}}>
+        <button className="button button-primary" type="button" onClick={migrate} disabled={busy}>
+          {busy ? "Daten werden verarbeitet…" : "Lokale Daten migrieren"}
+        </button>
+        <button className="button" type="button" onClick={async()=>{setBusy(true);setNormalized(null);try{await normalizeCloudBackup();}catch(error){setNormalized({error:error instanceof Error?error.message:"Strukturierung fehlgeschlagen."});}finally{setBusy(false);}}} disabled={busy}>
+          Cloud-Backup erneut strukturieren
+        </button>
+      </div>
       {result?.error && <p className="small" role="alert" style={{color:"var(--danger, #dc5b5b)"}}>{result.error}</p>}
-      {result?.ok && (
-        <div className="statusline" role="status">
-          Übertragung erfolgreich: {result.migratedKeys ?? 0} Datenbereiche gespeichert · {result.portfolioAssets ?? 0} Assets · {result.portfolioSnapshots ?? 0} Snapshots · {result.notebookEntries ?? 0} Notizbuch-Einträge.
-        </div>
-      )}
+      {result?.ok && <p className="statusline" role="status">Backup gespeichert: {result.migratedKeys ?? 0} Datenbereiche · {result.portfolioAssets ?? 0} Assets · {result.portfolioSnapshots ?? 0} Snapshots · {result.notebookEntries ?? 0} Notizbuch-Einträge.</p>}
+      {normalized?.error && <p className="small" role="alert" style={{color:"var(--danger, #dc5b5b)"}}>{normalized.error}</p>}
+      {normalized?.ok && <div className="statusline" role="status">Cloud-Daten strukturiert: {normalized.datasetCount ?? 0} Datenbereiche. {normalized.message}</div>}
     </article>
   );
 }
