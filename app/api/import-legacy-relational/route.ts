@@ -62,6 +62,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Keine normalisierten Legacy-Daten gefunden. Bitte zuerst die Daten normalisieren." }, { status: 404 });
     }
 
+    const existing = await Promise.all([
+      prisma.legacyPortfolioAsset.count(),
+      prisma.legacyNotebookEntry.count(),
+      prisma.legacyBudgetExpense.count(),
+      prisma.legacyBudgetIncome.count(),
+      prisma.legacyTrading212Position.count(),
+      prisma.legacyPortfolioHistory.count(),
+    ]);
+    if (existing.some((count) => count > 0)) {
+      return NextResponse.json({
+        error: "Die relationalen Cloud-Daten sind bereits initialisiert. Der ursprüngliche Import wurde aus Sicherheitsgründen nicht erneut ausgeführt, damit spätere Änderungen in der App nicht überschrieben werden.",
+        alreadyInitialized: true,
+      }, { status: 409 });
+    }
+
     const assets = asArray(datasets.portfolio_assets).map((value, index) => {
       const row = asObject(value);
       return {
