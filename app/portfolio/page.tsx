@@ -4,7 +4,6 @@ type Position={ticker:string;name:string;quantity:number;currentPrice:number;cur
 type SavedSnapshot={positions:Position[];capturedAt:string;environment?:string;currency?:string;totalValue?:number};
 type LegacyState={assets?:any[];snapshots?:any[];deposits?:any[];cashBasisAdjustments?:any[]};
 type Point={date:string;value:number};
-const STORAGE_KEY="wealthdashboard-trading212-snapshot-v1",HISTORY_KEY="wealthdashboard-portfolio-history-v1",VALUE_KEY="wealthdashboard-portfolio-value-v1",LEGACY_KEY="portfolio-tracker-v1";
 const eur=(n:number)=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n);
 function readLegacy(){try{return JSON.parse(localStorage.getItem(LEGACY_KEY)||"null") as LegacyState|null}catch{return null}}
 function legacySummary(state:LegacyState|null){
@@ -27,41 +26,41 @@ function TrendChart({points}:{points:Point[]}){
 }
 export default function Portfolio(){
  const [state,setState]=useState("Checking configuration…"),[positions,setPositions]=useState<Position[]>([]),[last,setLast]=useState("Never"),[error,setError]=useState(""),[retryAfter,setRetryAfter]=useState(0),[savedValue,setSavedValue]=useState(0),[legacyCost,setLegacyCost]=useState(0),[history,setHistory]=useState<Point[]>([]),[source,setSource]=useState("No portfolio snapshot"),[selectedHolding,setSelectedHolding]=useState<Position|null>(null);
- const saveValue=useCallback((value:number,capturedAt:string,currency="EUR")=>{if(!(value>0))return;const payload={value,capturedAt,currency};try{localStorage.setItem(VALUE_KEY,JSON.stringify(payload));setSavedValue(value);}catch{}},[]);
- const loadLocal=useCallback(()=>{
-  let saved:SavedSnapshot|null=null;try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)saved=JSON.parse(raw) as SavedSnapshot}catch{}
-  const legacy=legacySummary(readLegacy());setLegacyCost(legacy.cost);
-  let savedHistory:Point[]=[];try{const rawHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");if(Array.isArray(rawHistory))savedHistory=rawHistory.filter((x:any)=>x&&x.date&&Number.isFinite(Number(x.value))).map((x:any)=>({date:String(x.date),value:Number(x.value)}));}catch{}
-  if(saved&&Array.isArray(saved.positions)&&(saved.positions.length||Number(saved.totalValue)>0)){
-   setPositions(saved.positions);setLast(saved.capturedAt?new Date(saved.capturedAt).toLocaleString():"Never");
-   const sum=saved.positions.reduce((s,p)=>s+(Number(p.currentValue)||0),0),value=Number(saved.totalValue)||sum;
-   const cash=Math.max(0,value-sum);
-   setHistory(()=>{const byDate=new Map<string,Point>();[...legacy.history,...savedHistory].forEach(point=>byDate.set(point.date,point));const date=(saved?.capturedAt||new Date().toISOString()).slice(0,10);byDate.set(date,{date,value});const next=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));try{localStorage.setItem(HISTORY_KEY,JSON.stringify(next));}catch{}return next;});
-   setSource("Trading 212 snapshot");saveValue(value,saved.capturedAt||new Date().toISOString(),saved.currency||"EUR");
-   if(cash>0)setPositions(saved.positions.map(p=>p));
-  }else if(legacy.positions.length){
-   setPositions(legacy.positions);setLast("Legacy portfolio snapshot");setHistory(()=>{const byDate=new Map<string,Point>();[...legacy.history,...savedHistory].forEach(point=>byDate.set(point.date,point));const next=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));return next;});setSource("Classic portfolio tracker");saveValue(legacy.value,legacy.history.at(-1)?.date||new Date().toISOString(),"EUR");
-  }else{
-   setPositions([]);setHistory(savedHistory);setSource("No portfolio snapshot");
-   try{const raw=localStorage.getItem(VALUE_KEY);if(raw)setSavedValue(Number(JSON.parse(raw).value)||0)}catch{}
-  }
- },[saveValue]);
+ const saveValue=useCallback((value:number)=>{setSavedValue(value)},[]);
+ const loadCloud=useCallback(async()=>{
+  const response=await fetch("/api/portfolio-data",{cache:"no-store"});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Cloud portfolio unavailable");
+  const next=Array.isArray(data.positions)?data.positions:[];
+  setPositions(next);
+  setSavedValue(Number(data.totalValue)||next.reduce((sum:number,p:any)=>sum+(Number(p.currentValue)||0),0));
+  setLegacyCost(Array.isArray(data.assets)?data.assets.reduce((sum:number,a:any)=>sum+(Number(a.totalCost)||0),0):0);
+  setHistory(Array.isArray(data.history)?data.history:[]);
+  setSource(data.source||"Neon cloud database");
+  setLast(data.capturedAt?new Date(data.capturedAt).toLocaleString():"Imported cloud data");
+  setState("Cloud connected · "+next.length+" positions");
+ },[]);
  async function sync(){
   setState("Synchronising…");setError("");setRetryAfter(0);
   try{
-   const r=await fetch("/api/trading212",{method:"POST"});const d=await r.json();
-   if(!r.ok||d.error){setRetryAfter(Number(d.retryAfter)||0);throw Error(d.error||"Sync failed");}
-   if(!d.configured)throw Error(d.message||"Trading 212 API credentials are not configured in Vercel.");
-   const nextPositions=Array.isArray(d.positions)?d.positions:[];
-   const capturedAt=d.capturedAt||new Date().toISOString(),sum=nextPositions.reduce((s:number,p:any)=>s+(Number(p.currentValue)||0),0);
-   const snapshot:SavedSnapshot={positions:nextPositions,capturedAt,environment:d.environment,currency:d.currency,totalValue:Number(d.totalValue)||sum};
-   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot));}catch{setError("Browser storage is full. The latest sync is visible but could not be saved locally.");}
-   setPositions(nextPositions);setLast(new Date(capturedAt).toLocaleString());setSource("Trading 212");saveValue(snapshot.totalValue||sum,capturedAt,d.currency||"EUR");
-   setHistory(prev=>{const next=[...prev.filter(p=>p.date!==capturedAt.slice(0,10)),{date:capturedAt.slice(0,10),value:snapshot.totalValue||sum}].sort((a,b)=>a.date.localeCompare(b.date));try{localStorage.setItem(HISTORY_KEY,JSON.stringify(next));}catch{}return next;});
-   setState("Connected · "+nextPositions.length+" positions"+(d.cached?" · cached":""));
+   const response=await fetch("/api/trading212",{method:"POST"});
+   const data=await response.json();
+   if(!response.ok||data.error){setRetryAfter(Number(data.retryAfter)||0);throw new Error(data.error||"Trading 212 sync failed");}
+   if(!data.configured)throw new Error(data.message||"Trading 212 API credentials are not configured.");
+   const capturedAt=data.capturedAt||new Date().toISOString();
+   const positions=Array.isArray(data.positions)?data.positions:[];
+   const totalValue=Number(data.totalValue)||positions.reduce((sum:number,p:any)=>sum+(Number(p.currentValue)||0),0);
+   const saved=await fetch("/api/portfolio-data",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({positions,capturedAt,totalValue,environment:data.environment,currency:data.currency||"EUR"})});
+   const savedData=await saved.json();
+   if(!saved.ok)throw new Error(savedData.error||"Snapshot could not be saved to Neon.");
+   await loadCloud();
+   setState("Cloud connected · "+savedData.positionCount+" positions saved");
   }catch(e:any){setState("Not connected");setError(e.message||"Trading 212 sync failed");}
  }
- useEffect(()=>{loadLocal();fetch("/api/trading212").then(r=>r.json()).then(d=>{if(!d.configured)setState(d.message||"API credentials not configured");else if(d.rateLimited){setState("Rate limit cooldown");setRetryAfter(Number(d.retryAfter)||0);}else if(d.connected)setState("Connected · cached snapshot available");else setState(current=>current.startsWith("Restored")?current:"API configured · ready for manual sync");}).catch(()=>setState(current=>current.startsWith("Restored")?current:"Connection unavailable"));const onStorage=(e:StorageEvent)=>{if(e.key===STORAGE_KEY||e.key===LEGACY_KEY)loadLocal()};window.addEventListener("storage",onStorage);window.addEventListener("focus",loadLocal);return()=>{window.removeEventListener("storage",onStorage);window.removeEventListener("focus",loadLocal)}},[loadLocal]);
+ useEffect(()=>{
+  loadCloud().catch((e:any)=>{setState("Cloud unavailable");setError(e.message||"Portfolio could not be loaded from Neon.");});
+  fetch("/api/trading212").then(r=>r.json()).then(d=>{if(!d.configured)setState(d.message||"API credentials not configured");else if(d.rateLimited){setState("Rate limit cooldown");setRetryAfter(Number(d.retryAfter)||0);}else if(d.connected)setState("Trading 212 API connected · cloud data loaded");else setState(current=>current.startsWith("Cloud connected")?current:"API configured · ready for manual sync");}).catch(()=>{});
+ },[loadCloud]);
  const total=useMemo(()=>{const sum=positions.reduce((a,p)=>a+(Number(p.currentValue)||0),0);return savedValue>0?savedValue:sum},[positions,savedValue]);
  const invested=positions.reduce((a,p)=>a+(Number(p.totalCost)||0),0),pnl=positions.reduce((a,p)=>a+(Number(p.unrealizedProfitLoss)||0),0),returnPct=invested?pnl/invested*100:0;
  const allocation=positions.filter(p=>p.currentValue>0).sort((a,b)=>b.currentValue-a.currentValue),sumPositions=allocation.reduce((s,p)=>s+p.currentValue,0),cash=Math.max(0,total-sumPositions);
