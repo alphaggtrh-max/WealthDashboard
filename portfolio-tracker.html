@@ -797,8 +797,9 @@ footer{color:var(--muted);font-size:12.5px;margin-top:28px;padding-top:18px;bord
 </section>
   </main>
 
+  <div id="cloudStatus" role="status" style="margin:14px 0;padding:10px 13px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:13px">Verbinde mit Neon-Cloud …</div>
   <footer>Keine Anlageberatung. Werte werden manuell erfasst (keine Live-Kurse). Prognosen und Simulationen sind hypothetisch, vereinfacht und ohne Gewähr.<br>
-  Die Daten liegen im Browser-Speicher. Mach regelmäßig einen Export als Backup.</footer>
+  Deine Portfolio-Tracker-Daten werden in Neon gespeichert. Exporte bleiben als zusätzliches Backup verfügbar.</footer>
   </div>
 </div>
 
@@ -965,7 +966,23 @@ function load(){
   try{ const raw=localStorage.getItem(KEY); if(!raw) return null; return sanitize(JSON.parse(raw)); }
   catch(e){ return null; }
 }
-function save(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} }
+let cloudReady=false, cloudSaveTimer=null, cloudSaveQueue=Promise.resolve();
+function cloudStatus(message,isError=false){const el=$('#cloudStatus');if(el){el.textContent=message;el.style.color=isError?'var(--neg)':'var(--muted)';}}
+function scheduleCloudSave(){
+  if(!cloudReady)return;
+  clearTimeout(cloudSaveTimer);
+  cloudStatus('Änderungen werden in Neon gespeichert …');
+  cloudSaveTimer=setTimeout(()=>{
+    const payload={state:state,budgetData:budgetData,notebookEntries:notebookEntries,csvImportHistory:csvImportHistory};
+    cloudSaveQueue=cloudSaveQueue.then(async()=>{
+      const response=await fetch('/api/portfolio-tracker-data',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||'Cloud-Speicherung fehlgeschlagen');
+      cloudStatus('Mit Neon verbunden · zuletzt gespeichert '+new Date(result.updatedAt).toLocaleTimeString('de-DE'));
+    }).catch(error=>{cloudStatus('Cloud-Speicherfehler: '+(error.message||'Unbekannter Fehler'),true);});
+  },450);
+}
+function save(){scheduleCloudSave();}
 let state=load()||fresh();
 const heatBase={m:Math.round(state.settings.monthly),y:Math.round(state.calc.years)};
 let C=null;
@@ -1774,9 +1791,9 @@ const BKEY='wealth-budget-v1';
 const currentBudgetMonth=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
 let budgetMonth=currentBudgetMonth();
 let budgetData={income:0,savings:0,leisure:0,other:0,expenses:[],incomes:[],assets:[]};
-try{const saved=JSON.parse(localStorage.getItem(BKEY)||'null');if(saved&&typeof saved==='object')budgetData=Object.assign(budgetData,saved);if(!Array.isArray(budgetData.expenses))budgetData.expenses=[];if(!Array.isArray(budgetData.incomes))budgetData.incomes=[];if(!Array.isArray(budgetData.assets))budgetData.assets=[];}catch(e){}
+if(!Array.isArray(budgetData.expenses))budgetData.expenses=[];if(!Array.isArray(budgetData.incomes))budgetData.incomes=[];if(!Array.isArray(budgetData.assets))budgetData.assets=[];
 function bNum(v){let x=String(v||'').trim().replace(/\s|€/g,'');if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(x))x=x.replace(/\./g,'');const n=Number(x);return Number.isFinite(n)&&n>=0?n:0;}
-function bSave(){try{localStorage.setItem(BKEY,JSON.stringify(budgetData));}catch(e){}if(typeof nbSyncBudget==='function')nbSyncBudget();}
+function bSave(){if(typeof nbSyncBudget==='function')nbSyncBudget();scheduleCloudSave();}
 function isCashAllocation(z){return /^(cash|sparen|saving|savings)$/i.test(String(z.category||'').trim())||/(^|[^a-z])(cash|sparen|savings)([^a-z]|$)/i.test(String(z.name||''));}
 function budgetCashTotal(){return budgetData.incomes.reduce((sum,x)=>sum+(x.spent||[]).reduce((v,z)=>v+(isCashAllocation(z)?Number(z.amount)||0:0),0),0);}
 function cashTransferred(){return (state.transfers||[]).reduce((sum,t)=>sum+(Number(t.amount)||0),0);}
@@ -2078,8 +2095,9 @@ function t212CurrentValue(row,exchange){
   return Math.abs(raw)*(currency&&currency!=='EUR'?(exchange||1):1);
 }
 const CSVHKEY='wealth-csv-import-history-v1';
-function csvHistoryGet(){try{const x=JSON.parse(localStorage.getItem(CSVHKEY)||'[]');return Array.isArray(x)?x:[];}catch(e){return[];}}
-function csvHistorySave(x){try{localStorage.setItem(CSVHKEY,JSON.stringify(x));}catch(e){alert('Die CSV-Importhistorie konnte nicht gespeichert werden. Eventuell ist der lokale Speicher voll.');}}
+let csvImportHistory=[];
+function csvHistoryGet(){return csvImportHistory;}
+function csvHistorySave(x){csvImportHistory=Array.isArray(x)?x:[];scheduleCloudSave();}
 function recordCsvImport(file,planName,type,before){
  const h=csvHistoryGet();h.unshift({id:uid(),file:String(file&&file.name||'Trading 212.csv'),plan:planName,type:type,date:new Date().toISOString(),before:before,undone:false});h.splice(10);csvHistorySave(h);renderCsvHistory();
 }
@@ -2522,9 +2540,8 @@ function renderDividends(){const rate=Math.max(0,Math.min(100,divNum($('#divTaxR
 
 const NBKEY='wealth-notebook-v1';
 let notebookEntries=[];
-try{const raw=JSON.parse(localStorage.getItem(NBKEY)||'[]');notebookEntries=Array.isArray(raw)?raw:[];}catch(e){notebookEntries=[];}
 let notebookEditId=null;
-function nbSave(){try{localStorage.setItem(NBKEY,JSON.stringify(notebookEntries));}catch(e){alert('Das Notizbuch konnte nicht gespeichert werden. Eventuell ist der Browser-Speicher voll.');}}
+function nbSave(){scheduleCloudSave();}
 function nbMoney(v){return eur.format(Number(v)||0);}
 function nbSyncBudget(){
  const month=currentBudgetMonth(),date=month+'-01',wanted=new Map();
@@ -2583,6 +2600,33 @@ $('#bookAmount').value=fmtIn(state.settings.monthly);
   const h=(location.hash||'').replace('#','');
   showView(['overview','calc','data','budget','notebook','dividends'].indexOf(h)>=0?h:'overview',true);
 })();
+async function initializePortfolioCloud(){
+  cloudStatus('Lade Portfolio-Daten aus Neon …');
+  try{
+    const response=await fetch('/api/portfolio-tracker-data',{cache:'no-store',credentials:'same-origin'});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'Neon konnte nicht erreicht werden');
+    if(data.state)state=sanitize(data.state);
+    if(data.budgetData&&typeof data.budgetData==='object'){
+      budgetData=Object.assign({income:0,savings:0,leisure:0,other:0,expenses:[],incomes:[],assets:[]},data.budgetData);
+      if(!Array.isArray(budgetData.expenses))budgetData.expenses=[];
+      if(!Array.isArray(budgetData.incomes))budgetData.incomes=[];
+      if(!Array.isArray(budgetData.assets))budgetData.assets=[];
+    }
+    notebookEntries=Array.isArray(data.notebookEntries)?data.notebookEntries:[];
+    csvImportHistory=Array.isArray(data.csvImportHistory)?data.csvImportHistory:[];
+    cloudReady=true;
+    C=compute();
+    renderActive(true);
+    renderBudget();
+    renderNotebook();
+    renderCsvHistory();
+    cloudStatus('Mit Neon verbunden · Datenquelle: '+(data.source==='legacy-backup'?'migriertes Backup':'Cloud-Datenbank'));
+  }catch(error){
+    cloudStatus('Cloud-Verbindung fehlgeschlagen: '+(error.message||'Unbekannter Fehler')+'. Lokale Sicherung bleibt unverändert.',true);
+  }
+}
+initializePortfolioCloud();
 })();
 </script>
 </body>
