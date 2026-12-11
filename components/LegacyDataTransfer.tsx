@@ -53,10 +53,6 @@ function mergeValue(current: unknown, incoming: unknown): unknown {
   return incoming;
 }
 
-function readStored(key: string): unknown {
-  try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
-}
-
 function parseCsvRows(text: string): string[][] {
   const sample = text.slice(0, 5000);
   const candidates = [",", ";", "\t"];
@@ -175,81 +171,86 @@ export default function LegacyDataTransfer() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  function exportBackup() {
-    const storage: Record<string, unknown> = {};
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (!key || !key.startsWith(PREFIX)) continue;
-      const value = readStored(key);
-      if (value !== null) storage[key] = value;
-    }
-    const backup = {format: "wealthdashboard-backup", version: 1, exportedAt: new Date().toISOString(), storage};
-    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], {type: "application/json"}));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "wealthdashboard-backup.json";
-    a.click();
-    URL.revokeObjectURL(url);
-    setMessage("Backup exported.");
+  async function getCloud() {
+    const response = await fetch("/api/cashflow-data", {cache:"no-store"});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Cloud data could not be loaded.");
+    return data;
+  }
+
+  async function saveCloud(data: Record<string, unknown>) {
+    const response = await fetch("/api/cashflow-data", {
+      method:"PUT", credentials:"same-origin",
+      headers:{"Content-Type":"application/json"}, body:JSON.stringify(data),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Cloud data could not be saved.");
+    return result;
+  }
+
+  async function exportBackup() {
+    setBusy(true); setMessage("");
+    try {
+      const data = await getCloud();
+      const backup = {
+        format:"wealthdashboard-backup", version:1, exportedAt:new Date().toISOString(),
+        notebook:data.entries || [], budget:data.budget || {},
+        startMonth:data.startMonth, skippedBaselines:data.skippedBaselines || [],
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}));
+      const a=document.createElement("a");a.href=url;a.download="wealthdashboard-backup.json";a.click();URL.revokeObjectURL(url);
+      setMessage("Cloud backup exported.");
+    } catch(error) { setMessage(error instanceof Error?error.message:"Could not export cloud backup."); }
+    finally { setBusy(false); }
   }
 
   async function importBackup(file?: File) {
     if (!file) return;
-    setBusy(true);
-    setMessage("");
+    setBusy(true); setMessage("");
     try {
-      if (file.name.toLowerCase().endsWith(".csv")) {
-        const entries = parseNotebookCsv(await file.text());
-        const current = readStored(NOTEBOOK_KEY);
-        const merged = mergeValue(Array.isArray(current) ? current : [], entries);
-        localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(merged));
-        setMessage(`Imported ${entries.length} transaction(s) from CSV. Reloading your notebook…`);
-        window.setTimeout(() => window.location.reload(), 700);
-        return;
-      }
-      const parsed: unknown = JSON.parse(await file.text());
-      const root = parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : null;
-      const incoming: Record<string, unknown> = {};
-      if (Array.isArray(parsed)) {
-        incoming[NOTEBOOK_KEY] = parsed;
-      } else if (root) {
-        const storage = root.storage && typeof root.storage === "object" ? root.storage as Record<string, unknown> : null;
-        if (storage) Object.entries(storage).forEach(([key, value]) => {
-          if (key.startsWith(PREFIX)) incoming[key] = value;
-        });
-        if (Array.isArray(root.notebook)) incoming[NOTEBOOK_KEY] = root.notebook;
-        else if (Array.isArray(root.entries)) incoming[NOTEBOOK_KEY] = root.entries;
-        if (root.budget && typeof root.budget === "object") incoming[BUDGET_KEY] = root.budget;
-        if (root.income && typeof root.income === "object") incoming[BUDGET_KEY] = root.income;
-        if (Array.isArray(root[NOTEBOOK_KEY])) incoming[NOTEBOOK_KEY] = root[NOTEBOOK_KEY];
-        if (root[BUDGET_KEY] && typeof root[BUDGET_KEY] === "object") incoming[BUDGET_KEY] = root[BUDGET_KEY];
-        if (!Object.keys(incoming).length && ["income", "expenses", "savings", "leisure", "incomes"].some((key) => key in root)) {
-          incoming[BUDGET_KEY] = root;
+      const current=await getCloud();
+      let incomingEntries: unknown[]=[];
+      let incomingBudget: Record<string,unknown>|null=null;
+      let startMonth=current.startMonth;
+      let skippedBaselines=current.skippedBaselines||[];
+      if(file.name.toLowerCase().endsWith(".csv")) {
+        incomingEntries=parseNotebookCsv(await file.text());
+      } else {
+        const parsed:unknown=JSON.parse(await file.text());
+        const root=parsed&&typeof parsed==="object"?parsed as Record<string,unknown>:null;
+        if(Array.isArray(parsed)) incomingEntries=parsed;
+        else if(root) {
+          if(Array.isArray(root.notebook))incomingEntries=root.notebook;
+          else if(Array.isArray(root.entries))incomingEntries=root.entries;
+          else if(Array.isArray(root[NOTEBOOK_KEY]))incomingEntries=root[NOTEBOOK_KEY] as unknown[];
+          const candidate=root.budget??root.income??root[BUDGET_KEY];
+          if(candidate&&typeof candidate==="object"&&!Array.isArray(candidate))incomingBudget=candidate as Record<string,unknown>;
+          if(typeof root.startMonth==="string")startMonth=root.startMonth;
+          if(Array.isArray(root.skippedBaselines))skippedBaselines=root.skippedBaselines.map(String);
+          const storage=root.storage&&typeof root.storage==="object"?root.storage as Record<string,unknown>:null;
+          if(storage) {
+            if(Array.isArray(storage[NOTEBOOK_KEY]))incomingEntries=storage[NOTEBOOK_KEY] as unknown[];
+            const storedBudget=storage[BUDGET_KEY];
+            if(storedBudget&&typeof storedBudget==="object"&&!Array.isArray(storedBudget))incomingBudget=storedBudget as Record<string,unknown>;
+          }
         }
+        if(!incomingEntries.length&&!incomingBudget)throw new Error("This file does not contain notebook or budget data.");
       }
-      if (!Object.keys(incoming).length) throw new Error("This file does not contain recognizable WealthDashboard data.");
-      let imported = 0;
-      Object.entries(incoming).forEach(([key, value]) => {
-        const current = readStored(key);
-        const merged = current === null ? value : mergeValue(current, value);
-        localStorage.setItem(key, JSON.stringify(merged));
-        imported++;
-      });
-      setMessage(`Imported ${imported} data section(s). Reloading your workspace…`);
-      window.setTimeout(() => window.location.reload(), 700);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not import this file.");
-    } finally {
-      setBusy(false);
-    }
+      const mergedEntries=mergeArray(Array.isArray(current.entries)?current.entries:[],incomingEntries);
+      const mergedBudget=incomingBudget?mergeValue(current.budget||{},incomingBudget) as Record<string,unknown>:current.budget||{};
+      await saveCloud({entries:mergedEntries,budget:mergedBudget,startMonth,skippedBaselines,csvImportHistory:current.csvImportHistory||[]});
+      setMessage(`Saved ${incomingEntries.length} imported transaction(s) to Neon. Reloading…`);
+      window.setTimeout(()=>window.location.reload(),700);
+    } catch(error) { setMessage(error instanceof Error?error.message:"Could not import this file."); }
+    finally { setBusy(false); }
   }
 
   return <div className="form-actions" style={{alignItems:"center",flexWrap:"wrap"}}>
-    <button className="button" type="button" onClick={exportBackup}>Export all data</button>
+    <button className="button" type="button" onClick={()=>void exportBackup()} disabled={busy}>Export cloud backup</button>
     <label className="button" style={{cursor:busy?"wait":"pointer",opacity:busy?0.65:1}}>
-      {busy ? "Importing…" : "Import old data"}
-      <input type="file" accept=".json,.csv,application/json,text/csv" disabled={busy} style={{display:"none"}} onChange={(event) => { const file = event.target.files?.[0]; void importBackup(file); event.currentTarget.value = ""; }} />
+      {busy ? "Importing…" : "Import CSV / backup"}
+      <input type="file" accept=".json,.csv,application/json,text/csv" disabled={busy} style={{display:"none"}} onChange={(event)=>{const file=event.target.files?.[0];void importBackup(file);event.currentTarget.value="";}}/>
     </label>
-    {message && <span className="muted small" role="status">{message}</span>}
+    {message&&<span className="muted small" role="status">{message}</span>}
   </div>;
 }
