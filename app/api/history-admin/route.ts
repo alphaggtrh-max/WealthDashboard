@@ -7,11 +7,11 @@ export const dynamic = "force-dynamic";
 function cleanSymbol(value: unknown): string | null {
   const raw = String(value ?? "").trim().toUpperCase();
   if (!raw || raw.length > 24 || !/^[A-Z0-9.^_-]+(\.[A-Z0-9]{1,8})?$/.test(raw)) return null;
-  return raw;
+  return raw.endsWith(".US") ? raw.slice(0, -3) : raw;
 }
 function providerSymbol(symbol: string): string {
   const suffix = symbol.includes(".") ? symbol.split(".").pop() || "" : "";
-  const exchanges = new Set(["US", "AS", "XETRA", "F", "LSE", "TO", "PA", "SW", "MI", "MC", "HK", "T", "AU", "V", "NE", "ST", "OL", "CO", "BR", "VI", "WA", "SG", "KS", "KQ", "HE", "IR"]);
+  const exchanges = new Set(["US", "AS", "XETRA", "DE", "F", "LSE", "L", "TO", "PA", "SW", "MI", "MC", "HK", "T", "AU", "V", "NE", "ST", "OL", "CO", "BR", "VI", "WA", "SG", "KS", "KQ", "HE", "IR"]);
   if (exchanges.has(suffix)) return symbol;
   return symbol.includes(".") ? symbol.replace(/\./g, "-") + ".US" : symbol + ".US";
 }
