@@ -13,7 +13,6 @@ function TrendChart({points}:{points:Point[]}){
 }
 export default function Portfolio(){
  const [state,setState]=useState("Checking configuration…"),[positions,setPositions]=useState<Position[]>([]),[last,setLast]=useState("Never"),[error,setError]=useState(""),[retryAfter,setRetryAfter]=useState(0),[savedValue,setSavedValue]=useState(0),[legacyCost,setLegacyCost]=useState(0),[history,setHistory]=useState<Point[]>([]),[source,setSource]=useState("No portfolio snapshot"),[selectedHolding,setSelectedHolding]=useState<Position|null>(null);
- const saveValue=useCallback((value:number)=>{setSavedValue(value)},[]);
  const loadCloud=useCallback(async()=>{
   const response=await fetch("/api/portfolio-data",{cache:"no-store"});
   const data=await response.json();
