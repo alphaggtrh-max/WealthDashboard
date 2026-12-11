@@ -12,7 +12,7 @@ async function validToken(token:string,secret:string){
 }
 export async function middleware(request:NextRequest){
  const {pathname}=request.nextUrl;
- if(pathname==="/login"||pathname==="/api/auth/login"||pathname==="/api/auth/logout"||pathname==="/api/wkrx"||pathname.startsWith("/_next/")||pathname==="/favicon.ico"||pathname==="/robots.txt")return NextResponse.next();
+ if(pathname==="/login"||pathname==="/api/auth/login"||pathname==="/api/auth/logout"||pathname==="/api/wkrx"||pathname==="/api/history-refresh"||pathname.startsWith("/_next/")||pathname==="/favicon.ico"||pathname==="/robots.txt")return NextResponse.next();
  const secret=process.env.SITE_AUTH_SECRET;
  const password=process.env.SITE_PASSWORD;
  if(!secret||!password){const url=request.nextUrl.clone();url.pathname="/login";url.searchParams.set("setup","1");return NextResponse.redirect(url)}
