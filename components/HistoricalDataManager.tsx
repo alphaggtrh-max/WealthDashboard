@@ -38,7 +38,7 @@ export default function HistoricalDataManager() {
   return <article className="card">
     <div className="card-heading"><div><h2>Historical market-data cache</h2><p>Preload stock history into Neon so charts read locally instead of calling a provider every time.</p></div><span className="connected-tag">DATABASE CACHE</span></div>
     <div className="settings-links">
-      <span className="muted small">{status?.totalSymbols ?? "—"} symbols queued</span>
+      <span className="muted small">{status?.totalSymbols ?? "—"} symbols in universe</span>
       <span className="muted small">{status?.cachedBars?.toLocaleString() ?? "—"} daily bars stored</span>
       <span className="muted small">{status?.lookbackYears ?? 1} year preload depth</span>
     </div>
