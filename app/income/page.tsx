@@ -54,7 +54,7 @@ export default function Income(){
    }catch(error){if(!cancelled){setCloudError(error instanceof Error?error.message:"Cloud data could not be loaded.");setReady(true);}}
   })();
   return()=>{cancelled=true};
- });
+ },[]);
  useEffect(()=>{if(!ready)return;const next=seedMonthRows(rows,budget,startMonth,month,new Set(skippedBaselines));if(next.length!==rows.length)setRows(next)},[month,ready,rows,budget,startMonth,skippedBaselines]);
  useEffect(()=>{if(!ready)return;const controller=new AbortController();fetch("/api/cashflow-data",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({entries:rows,budget,startMonth,skippedBaselines}),signal:controller.signal}).then(async response=>{if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Cloud save failed");}setCloudError("");}).catch(error=>{if(error.name!=="AbortError")setCloudError(error instanceof Error?error.message:"Cloud save failed");});return()=>controller.abort();},[rows,budget,startMonth,skippedBaselines,ready]);
  const monthRows=useMemo(()=>rows.filter(x=>x.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date)),[rows,month]);
