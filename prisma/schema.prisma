@@ -123,3 +123,149 @@ model AppPreference {
   value     String
   updatedAt DateTime @updatedAt
 }
+
+
+// Structured records imported from the user's legacy browser backup.
+// These tables are deliberately separate from the live Portfolio/Position models
+// until the cloud-backed application read/write paths have been verified.
+model LegacyPortfolioAsset {
+  id                   String   @id
+  sourceId             String   @unique
+  name                 String
+  ticker               String?
+  isin                 String?
+  units                Float?
+  lastPrice            Float?
+  currency             String?
+  totalCost            Float?
+  unrealizedProfitLoss Float?
+  rawData              Json
+  importedAt           DateTime @default(now())
+  @@index([ticker])
+  @@index([isin])
+}
+
+model LegacyPortfolioSnapshot {
+  id         String   @id
+  snapshotAt DateTime
+  values     Json
+  importedAt DateTime @default(now())
+  @@index([snapshotAt])
+}
+
+model LegacySavingsPlan {
+  id         String   @id
+  sourceId   String   @unique
+  name       String
+  monthly    Float?
+  rawData    Json
+  importedAt DateTime @default(now())
+}
+
+model LegacyBudgetSetting {
+  id             String   @id @default("default")
+  monthlyIncome  Float?
+  monthlySavings Float?
+  monthlyLeisure Float?
+  monthlyOther   Float?
+  rawData        Json
+  importedAt    DateTime @default(now())
+}
+
+model LegacyBudgetExpense {
+  id         String   @id
+  sourceId   String   @unique
+  name       String
+  category   String?
+  amount     Float?
+  rawData    Json
+  importedAt DateTime @default(now())
+  @@index([category])
+}
+
+model LegacyBudgetIncome {
+  id         String   @id
+  sourceId   String   @unique
+  month      String?
+  name       String?
+  amount     Float?
+  spent      Float?
+  rawData    Json
+  importedAt DateTime @default(now())
+  @@index([month])
+}
+
+model LegacyNotebookEntry {
+  id         String   @id
+  sourceId   String   @unique
+  source     String?
+  sourceKey  String?
+  type       String?
+  entryDate  DateTime?
+  title      String?
+  amount     Float?
+  category   String?
+  note       String?
+  rawData    Json
+  importedAt DateTime @default(now())
+  @@index([entryDate])
+  @@index([category])
+}
+
+model LegacyTrading212Snapshot {
+  id          String   @id @default("latest")
+  capturedAt  DateTime?
+  environment String?
+  currency    String?
+  totalValue  Float?
+  positions   LegacyTrading212Position[]
+  importedAt  DateTime @default(now())
+}
+
+model LegacyTrading212Position {
+  id                   String   @id
+  sourceId             String   @unique
+  snapshotId            String   @default("latest")
+  ticker                String?
+  isin                  String?
+  name                  String?
+  currency              String?
+  quantity              Float?
+  currentPrice          Float?
+  currentValue          Float?
+  totalCost             Float?
+  unrealizedProfitLoss  Float?
+  rawData               Json
+  snapshot              LegacyTrading212Snapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  importedAt            DateTime @default(now())
+  @@index([ticker])
+  @@index([isin])
+}
+
+model LegacyPortfolioHistory {
+  id         String   @id
+  sourceId   String   @unique
+  snapshotAt DateTime
+  value      Float
+  importedAt DateTime @default(now())
+  @@index([snapshotAt])
+}
+
+model LegacyPortfolioValue {
+  id         String   @id @default("latest")
+  value      Float?
+  capturedAt DateTime?
+  currency   String?
+  rawData    Json
+  importedAt DateTime @default(now())
+}
+
+model LegacyDatasetRecord {
+  id         String   @id
+  dataset    String
+  sourceId   String
+  data       Json
+  importedAt DateTime @default(now())
+  @@unique([dataset, sourceId])
+  @@index([dataset])
+}
