@@ -51,7 +51,7 @@ module.exports = async (req, res) => {
         });
       }
       rows = await prisma.historicalPriceBar.findMany({
-        where: { symbol, date: { gte: new Date(from + "T00:00:00.000Z"), lte: new Date(to + "T00:00:00.000Z") } },
+        where: { symbol: cacheSymbol, date: { gte: new Date(from + "T00:00:00.000Z"), lte: new Date(to + "T00:00:00.000Z") } },
         orderBy: { date: "asc" },
       });
     }
@@ -59,7 +59,7 @@ module.exports = async (req, res) => {
     if (!rows.length) return send(res, 404, { error: "No daily prices are available in the configured history window.", symbol });
     const firstDate = rows[0].date.toISOString().slice(0, 10);
     const latestDate = rows[rows.length - 1].date.toISOString().slice(0, 10);
-    const syncState = await prisma.historicalPriceSync.findUnique({ where: { symbol } });
+    const syncState = await prisma.historicalPriceSync.findUnique({ where: { symbol: cacheSymbol } });
     return send(res, 200, {
       symbol, range,
       data: rows.map((row) => ({
