@@ -1,0 +1,4 @@
+-- Baseline marker for the existing production schema.
+-- The original tables were created before Prisma Migrate was introduced.
+-- This migration is marked as applied with "prisma migrate resolve --applied";
+-- it must not create or alter any existing application tables.
