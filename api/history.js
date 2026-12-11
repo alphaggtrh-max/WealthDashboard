@@ -13,6 +13,7 @@ const days = { "1w": 7, "1m": 31, "3m": 93, "6m": 186, "1y": 366, "2y": 731, "5y
 module.exports = async (req, res) => {
   const symbol = String(req.query.symbol || "").trim().toUpperCase();
   if (!/^[A-Z0-9.^_-]{1,24}(\.[A-Z0-9]{1,8})?$/.test(symbol)) return send(res, 400, { error: "Invalid symbol." });
+  const cacheSymbol = symbol.endsWith(".US") ? symbol.slice(0, -3) : symbol;
   const range = String(req.query.range || "1y");
   if (!days[range]) return send(res, 400, { error: "Unsupported range." });
 
@@ -25,12 +26,12 @@ module.exports = async (req, res) => {
 
   try {
     let rows = await prisma.historicalPriceBar.findMany({
-      where: { symbol, date: { gte: new Date(from + "T00:00:00.000Z"), lte: new Date(to + "T00:00:00.000Z") } },
+      where: { symbol: cacheSymbol, date: { gte: new Date(from + "T00:00:00.000Z"), lte: new Date(to + "T00:00:00.000Z") } },
       orderBy: { date: "asc" },
     });
 
     if (!rows.length) {
-      const syncState = await prisma.historicalPriceSync.findUnique({ where: { symbol } });
+      const syncState = await prisma.historicalPriceSync.findUnique({ where: { symbol: cacheSymbol } });
       if (syncState?.status === "blocked") {
         return send(res, 502, { error: syncState.lastError || "Historical provider access is blocked for this symbol.", symbol, source: "Neon" });
       }
@@ -42,7 +43,7 @@ module.exports = async (req, res) => {
       if (!(process.env.EODHD_API_TOKEN || process.env.EODHistoricalData)) {
         return send(res, 503, { error: "No cached history yet. Configure EODHD_API_TOKEN to populate the Neon cache.", symbol });
       }
-      const result = await syncSymbol(symbol, from, to);
+      const result = await syncSymbol(cacheSymbol, from, to);
       if (result.status !== "ready") {
         return send(res, result.status === "quota" ? 429 : 502, {
           error: result.error || "Historical data is not available yet.",
