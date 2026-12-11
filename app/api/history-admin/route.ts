@@ -88,7 +88,15 @@ export async function POST(request: NextRequest) {
       symbol, providerSymbol: providerSymbol(symbol), status: "pending",
       targetFrom, lastError: null,
     }));
-    if (rows.length) await prisma.historicalPriceSync.createMany({ data: rows, skipDuplicates: true });
+    const inserted = rows.length
+      ? await prisma.historicalPriceSync.createMany({ data: rows, skipDuplicates: true })
+      : { count: 0 };
+    if (rows.length) {
+      await prisma.historicalPriceSync.updateMany({
+        where: { symbol: { in: rows.map((row) => row.symbol) }, targetFrom: { gt: targetFrom } },
+        data: { targetFrom, status: "pending", lastAttemptAt: null, lastError: null },
+      });
+    }
     if (body?.retryBlocked === true) {
       await prisma.historicalPriceSync.updateMany({
         where: { status: "blocked" }, data: { status: "pending", lastAttemptAt: null, lastError: null, targetFrom },
@@ -96,7 +104,7 @@ export async function POST(request: NextRequest) {
     }
     const counts = await prisma.historicalPriceSync.groupBy({ by: ["status"], _count: { _all: true } });
     return NextResponse.json({
-      ok: true, addedToQueue: rows.length, universeSymbols: symbols.size,
+      ok: true, addedToQueue: inserted.count, universeSymbols: symbols.size,
       indexCounts, portfolioSources: { livePositions: positions.length, watchlist: watchlist.length, legacyAssets: legacyAssets.length, trading212: legacyT212.length },
       lookbackYears: years, statuses: Object.fromEntries(counts.map((group) => [group.status, group._count._all])),
       warnings,
