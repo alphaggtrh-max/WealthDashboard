@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma migrate deploy && next build",
+    "build": "prisma migrate resolve --applied 20261210000000_existing_schema_baseline || true && prisma migrate deploy && next build",
     "start": "next start",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
