@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
       legacyDataPreference,
       normalizedPreferences,
       legacyAssets, legacySnapshots, legacyPlans, legacyBudgetExpenses, legacyBudgetIncome,
-      legacyNotebook, legacyTradingSnapshot, legacyHistory, legacyDatasetRecords,
+      legacyNotebook, legacyTradingSnapshot, legacyHistory, legacyDatasetRecords, legacyBudgetSetting, legacyPortfolioValue,
     ] = await Promise.all([
       prisma.portfolio.findMany({
         orderBy: { updatedAt: "desc" },
@@ -81,6 +81,8 @@ export async function GET(request: NextRequest) {
       prisma.legacyTrading212Snapshot.findUnique({ where: { id: "latest" }, include: { positions: true } }),
       prisma.legacyPortfolioHistory.findMany({ orderBy: { snapshotAt: "asc" } }),
       prisma.legacyDatasetRecord.findMany({ orderBy: [{ dataset: "asc" }, { sourceId: "asc" }] }),
+      prisma.legacyBudgetSetting.findUnique({ where: { id: "default" } }),
+      prisma.legacyPortfolioValue.findUnique({ where: { id: "latest" } }),
     ]);
 
     const serializedPortfolios = portfolios.map((portfolio) => ({
@@ -194,6 +196,8 @@ export async function GET(request: NextRequest) {
           notebookEntries: legacyNotebook.map((item) => ({ id: item.id, sourceId: item.sourceId, source: item.source, sourceKey: item.sourceKey, type: item.type, date: iso(item.entryDate), title: item.title, amount: item.amount, category: item.category, note: item.note, rawData: item.rawData })),
           trading212Snapshot: legacyTradingSnapshot ? { capturedAt: iso(legacyTradingSnapshot.capturedAt), environment: legacyTradingSnapshot.environment, currency: legacyTradingSnapshot.currency, totalValue: legacyTradingSnapshot.totalValue, positions: legacyTradingSnapshot.positions.map((item) => ({ ticker: item.ticker, isin: item.isin, name: item.name, currency: item.currency, quantity: item.quantity, currentPrice: item.currentPrice, currentValue: item.currentValue, totalCost: item.totalCost, unrealizedProfitLoss: item.unrealizedProfitLoss })) } : null,
           portfolioHistory: legacyHistory.map((item) => ({ date: iso(item.snapshotAt), value: item.value })),
+          budgetSettings: legacyBudgetSetting ? { monthlyIncome: legacyBudgetSetting.monthlyIncome, monthlySavings: legacyBudgetSetting.monthlySavings, monthlyLeisure: legacyBudgetSetting.monthlyLeisure, monthlyOther: legacyBudgetSetting.monthlyOther, rawData: legacyBudgetSetting.rawData } : null,
+          portfolioValue: legacyPortfolioValue ? { value: legacyPortfolioValue.value, capturedAt: iso(legacyPortfolioValue.capturedAt), currency: legacyPortfolioValue.currency } : null,
           additionalRecords: legacyDatasetRecords.map((item) => ({ dataset: item.dataset, sourceId: item.sourceId, data: item.data })),
           counts: { portfolioAssets: legacyAssets.length, portfolioSnapshots: legacySnapshots.length, savingsPlans: legacyPlans.length, budgetExpenses: legacyBudgetExpenses.length, budgetIncome: legacyBudgetIncome.length, notebookEntries: legacyNotebook.length, trading212Positions: legacyTradingSnapshot?.positions.length ?? 0, portfolioHistory: legacyHistory.length, additionalRecords: legacyDatasetRecords.length },
         },
