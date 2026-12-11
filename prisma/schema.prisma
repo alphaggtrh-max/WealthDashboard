@@ -269,3 +269,36 @@ model LegacyDatasetRecord {
   @@unique([dataset, sourceId])
   @@index([dataset])
 }
+
+
+// Cached end-of-day market history. Chart requests read this table before using a provider.
+model HistoricalPriceBar {
+  id            String   @id @default(cuid())
+  symbol        String
+  date          DateTime @db.Date
+  open          Float?
+  high          Float?
+  low           Float?
+  close         Float
+  adjustedClose Float?
+  volume        Float?
+  source        String   @default("EODHD")
+  updatedAt     DateTime @updatedAt
+  @@unique([symbol, date])
+  @@index([date])
+}
+
+model HistoricalPriceSync {
+  symbol        String   @id
+  providerSymbol String
+  status        String   @default("pending")
+  targetFrom    DateTime? @db.Date
+  lastSyncedAt  DateTime?
+  lastAttemptAt DateTime?
+  lastError     String?
+  barsCount     Int      @default(0)
+  source        String?
+  updatedAt     DateTime @updatedAt
+  @@index([status, lastAttemptAt])
+  @@index([lastSyncedAt])
+}
