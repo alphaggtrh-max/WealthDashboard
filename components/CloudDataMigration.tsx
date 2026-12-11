@@ -23,6 +23,13 @@ type MigrationResult = {
   error?: string;
 };
 
+type ImportResult = {
+  ok?: boolean;
+  counts?: Record<string, number>;
+  message?: string;
+  error?: string;
+};
+
 type NormalizeResult = {
   ok?: boolean;
   datasetCount?: number;
@@ -35,6 +42,7 @@ export default function CloudDataMigration() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<MigrationResult | null>(null);
   const [normalized, setNormalized] = useState<NormalizeResult | null>(null);
+  const [relational, setRelational] = useState<ImportResult | null>(null);
 
   async function normalizeCloudBackup() {
     const response = await fetch("/api/normalize-legacy", {
@@ -46,6 +54,27 @@ export default function CloudDataMigration() {
     const data = await response.json() as NormalizeResult;
     if (!response.ok) throw new Error(data.error || "Die Strukturierung ist fehlgeschlagen.");
     setNormalized(data);
+  }
+
+
+  async function importRelational() {
+    setBusy(true);
+    setRelational(null);
+    try {
+      const response = await fetch("/api/import-legacy-relational", {
+        method:"POST",
+        credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:"{}",
+      });
+      const data = await response.json() as ImportResult;
+      if (!response.ok) throw new Error(data.error || "Der relationale Import ist fehlgeschlagen.");
+      setRelational(data);
+    } catch (error) {
+      setRelational({error:error instanceof Error ? error.message : "Unbekannter Importfehler."});
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function migrate() {
@@ -104,11 +133,16 @@ export default function CloudDataMigration() {
         <button className="button" type="button" onClick={async()=>{setBusy(true);setNormalized(null);try{await normalizeCloudBackup();}catch(error){setNormalized({error:error instanceof Error?error.message:"Strukturierung fehlgeschlagen."});}finally{setBusy(false);}}} disabled={busy}>
           Cloud-Backup erneut strukturieren
         </button>
+        <button className="button" type="button" onClick={importRelational} disabled={busy}>
+          {busy ? "Import läuft…" : "In relationale Tabellen importieren"}
+        </button>
       </div>
       {result?.error && <p className="small" role="alert" style={{color:"var(--danger, #dc5b5b)"}}>{result.error}</p>}
       {result?.ok && <p className="statusline" role="status">Backup gespeichert: {result.migratedKeys ?? 0} Datenbereiche · {result.portfolioAssets ?? 0} Assets · {result.portfolioSnapshots ?? 0} Snapshots · {result.notebookEntries ?? 0} Notizbuch-Einträge.</p>}
       {normalized?.error && <p className="small" role="alert" style={{color:"var(--danger, #dc5b5b)"}}>{normalized.error}</p>}
       {normalized?.ok && <div className="statusline" role="status">Cloud-Daten strukturiert: {normalized.datasetCount ?? 0} Datenbereiche. {normalized.message}</div>}
+      {relational?.error && <p className="small" role="alert" style={{color:"var(--danger, #dc5b5b)"}}>{relational.error}</p>}
+      {relational?.ok && <div className="statusline" role="status">Relationaler Import abgeschlossen: {Object.entries(relational.counts ?? {}).map(([key,value]) => `${key}: ${value}`).join(" · ")}. {relational.message}</div>}
     </article>
   );
 }
