@@ -51,7 +51,7 @@ export default function Income(){
     }
     if(cancelled)return;
     setRows(ledger);setBudget(b);setStartMonth(first);setSkippedBaselines(skipped);setCloudError("");setReady(true);
-   }catch(error){if(!cancelled){setCloudError(error instanceof Error?error.message:"Cloud data could not be loaded.");setReady(true);}}
+   }catch(error){if(!cancelled){setCloudError(error instanceof Error?error.message:"Cloud data could not be loaded.");}}
   })();
   return()=>{cancelled=true};
  },[]);
