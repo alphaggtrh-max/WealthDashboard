@@ -10,6 +10,9 @@ export async function GET(request: NextRequest) {
   if (!secret || authorization !== "Bearer " + secret) {
     return NextResponse.json({ error: "Unauthorized cron request." }, { status: 401 });
   }
+  if (!(process.env.EODHD_API_TOKEN || process.env.EODHistoricalData)) {
+    return NextResponse.json({ error: "EODHD_API_TOKEN is not configured." }, { status: 503 });
+  }
   try {
     const result = await refreshQueued(18);
     return NextResponse.json({ ok: true, ...result }, { headers: { "Cache-Control": "no-store" } });
