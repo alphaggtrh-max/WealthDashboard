@@ -71,7 +71,7 @@ module.exports = async (req, res) => {
       updatedAt: syncState?.lastSyncedAt?.toISOString() || rows[rows.length - 1].updatedAt.toISOString(),
       coverageFrom: firstDate,
       coverageTo: latestDate,
-      partial: new Date(firstDate + "T00:00:00.000Z") > requestedStart,
+      partial: new Date(firstDate + "T00:00:00.000Z").getTime() > requestedStart.getTime() + 7 * 86400000,
       configuredLookbackYears: lookbackYears(),
     });
   } catch (error) {
