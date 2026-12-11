@@ -2616,6 +2616,7 @@ async function initializePortfolioCloud(){
     notebookEntries=Array.isArray(data.notebookEntries)?data.notebookEntries:[];
     csvImportHistory=Array.isArray(data.csvImportHistory)?data.csvImportHistory:[];
     cloudReady=true;
+    if(data.source==='legacy-backup')scheduleCloudSave();
     C=compute();
     renderActive(true);
     renderBudget();
