@@ -54,6 +54,8 @@ export async function GET(request: NextRequest) {
       calculatorScenarios,
       legacyDataPreference,
       normalizedPreferences,
+      legacyAssets, legacySnapshots, legacyPlans, legacyBudgetExpenses, legacyBudgetIncome,
+      legacyNotebook, legacyTradingSnapshot, legacyHistory, legacyDatasetRecords,
     ] = await Promise.all([
       prisma.portfolio.findMany({
         orderBy: { updatedAt: "desc" },
@@ -70,6 +72,15 @@ export async function GET(request: NextRequest) {
       prisma.calculatorScenario.findMany({ orderBy: { updatedAt: "desc" } }),
       prisma.appPreference.findUnique({ where: { key: "legacy_browser_data_v1" } }),
       prisma.appPreference.findMany({ where: { key: { startsWith: "legacy_normalized_v1:" } }, orderBy: { key: "asc" } }),
+      prisma.legacyPortfolioAsset.findMany({ orderBy: { name: "asc" } }),
+      prisma.legacyPortfolioSnapshot.findMany({ orderBy: { snapshotAt: "asc" } }),
+      prisma.legacySavingsPlan.findMany({ orderBy: { name: "asc" } }),
+      prisma.legacyBudgetExpense.findMany({ orderBy: { name: "asc" } }),
+      prisma.legacyBudgetIncome.findMany({ orderBy: { month: "asc" } }),
+      prisma.legacyNotebookEntry.findMany({ orderBy: { entryDate: "desc" } }),
+      prisma.legacyTrading212Snapshot.findUnique({ where: { id: "latest" }, include: { positions: true } }),
+      prisma.legacyPortfolioHistory.findMany({ orderBy: { snapshotAt: "asc" } }),
+      prisma.legacyDatasetRecord.findMany({ orderBy: [{ dataset: "asc" }, { sourceId: "asc" }] }),
     ]);
 
     const serializedPortfolios = portfolios.map((portfolio) => ({
@@ -174,6 +185,18 @@ export async function GET(request: NextRequest) {
         })),
         legacyData,
         normalizedLegacyData,
+        legacyRelationalData: {
+          portfolioAssets: legacyAssets.map((item) => ({ id: item.id, sourceId: item.sourceId, name: item.name, ticker: item.ticker, isin: item.isin, units: item.units, lastPrice: item.lastPrice, currency: item.currency, totalCost: item.totalCost, unrealizedProfitLoss: item.unrealizedProfitLoss, rawData: item.rawData })),
+          portfolioSnapshots: legacySnapshots.map((item) => ({ id: item.id, date: iso(item.snapshotAt), values: item.values })),
+          savingsPlans: legacyPlans.map((item) => ({ id: item.id, sourceId: item.sourceId, name: item.name, monthly: item.monthly, rawData: item.rawData })),
+          budgetExpenses: legacyBudgetExpenses.map((item) => ({ id: item.id, sourceId: item.sourceId, name: item.name, category: item.category, amount: item.amount, rawData: item.rawData })),
+          budgetIncome: legacyBudgetIncome.map((item) => ({ id: item.id, sourceId: item.sourceId, month: item.month, name: item.name, amount: item.amount, spent: item.spent, rawData: item.rawData })),
+          notebookEntries: legacyNotebook.map((item) => ({ id: item.id, sourceId: item.sourceId, source: item.source, sourceKey: item.sourceKey, type: item.type, date: iso(item.entryDate), title: item.title, amount: item.amount, category: item.category, note: item.note, rawData: item.rawData })),
+          trading212Snapshot: legacyTradingSnapshot ? { capturedAt: iso(legacyTradingSnapshot.capturedAt), environment: legacyTradingSnapshot.environment, currency: legacyTradingSnapshot.currency, totalValue: legacyTradingSnapshot.totalValue, positions: legacyTradingSnapshot.positions.map((item) => ({ ticker: item.ticker, isin: item.isin, name: item.name, currency: item.currency, quantity: item.quantity, currentPrice: item.currentPrice, currentValue: item.currentValue, totalCost: item.totalCost, unrealizedProfitLoss: item.unrealizedProfitLoss })) } : null,
+          portfolioHistory: legacyHistory.map((item) => ({ date: iso(item.snapshotAt), value: item.value })),
+          additionalRecords: legacyDatasetRecords.map((item) => ({ dataset: item.dataset, sourceId: item.sourceId, data: item.data })),
+          counts: { portfolioAssets: legacyAssets.length, portfolioSnapshots: legacySnapshots.length, savingsPlans: legacyPlans.length, budgetExpenses: legacyBudgetExpenses.length, budgetIncome: legacyBudgetIncome.length, notebookEntries: legacyNotebook.length, trading212Positions: legacyTradingSnapshot?.positions.length ?? 0, portfolioHistory: legacyHistory.length, additionalRecords: legacyDatasetRecords.length },
+        },
         calculatorScenarios: calculatorScenarios.map((scenario) => ({
           id: scenario.id,
           name: scenario.name,
