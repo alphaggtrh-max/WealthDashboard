@@ -1,21 +1,8 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
 type Position={ticker:string;name:string;quantity:number;currentPrice:number;currentValue:number;totalCost:number;unrealizedProfitLoss:number;currency:string};
-type SavedSnapshot={positions:Position[];capturedAt:string;environment?:string;currency?:string;totalValue?:number};
-type LegacyState={assets?:any[];snapshots?:any[];deposits?:any[];cashBasisAdjustments?:any[]};
 type Point={date:string;value:number};
 const eur=(n:number)=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n);
-function readLegacy(){try{return JSON.parse(localStorage.getItem(LEGACY_KEY)||"null") as LegacyState|null}catch{return null}}
-function legacySummary(state:LegacyState|null){
- if(!state||!Array.isArray(state.assets)||!Array.isArray(state.snapshots)||!state.snapshots.length)return {positions:[] as Position[],value:0,cost:0,history:[] as Point[]};
- const snaps=state.snapshots.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
- const latest=snaps[snaps.length-1],values=latest.values||{};
- const positions=state.assets.map(a=>{const value=Number(values[a.id])||0;const cost=(state.deposits||[]).filter(d=>d.assetId===a.id).reduce((s,d)=>s+(Number(d.amount)||0),0);return {ticker:String(a.ticker||a.isin||a.name||""),name:String(a.name||a.ticker||"Position"),quantity:Number(a.units)||0,currentPrice:Number(a.lastPrice)||0,currentValue:value,totalCost:cost,unrealizedProfitLoss:value-cost,currency:String(a.currency||"EUR")};}).filter(p=>p.currentValue>0);
- const history=snaps.map(s=>({date:String(s.date),value:Object.values(s.values||{}).reduce<number>((n,v)=>n+(Number(v)||0),0)+(Number(s.cash)||0)})).filter(p=>p.value>0);
- const value=history.at(-1)?.value||0;
- const cost=(state.deposits||[]).reduce((s,d)=>s+(Number(d.amount)||0),0)+(state.cashBasisAdjustments||[]).reduce((s,x)=>s+(Number(x.contribution??x.basis)||0),0);
- return {positions,value,cost,history};
-}
 function TrendChart({points}:{points:Point[]}){
  if(!points.length)return <div className="portfolio-chart-empty">A portfolio history chart will appear after your first saved snapshot.</div>;
  const values=points.map(p=>p.value),min=Math.min(...values),max=Math.max(...values),span=Math.max(1,max-min),w=900,h=230,pad=24;
