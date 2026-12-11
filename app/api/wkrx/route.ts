@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
       legacyDataPreference,
       normalizedPreferences,
       legacyAssets, legacySnapshots, legacyPlans, legacyBudgetExpenses, legacyBudgetIncome,
-      legacyNotebook, legacyTradingSnapshot, legacyHistory, legacyDatasetRecords, legacyBudgetSetting, legacyPortfolioValue,
+      legacyNotebook, legacyTradingSnapshot, legacyHistory, legacyDatasetRecords, legacyBudgetSetting, legacyPortfolioValue, legacyTrackerState,
     ] = await Promise.all([
       prisma.portfolio.findMany({
         orderBy: { updatedAt: "desc" },
@@ -83,6 +83,7 @@ export async function GET(request: NextRequest) {
       prisma.legacyDatasetRecord.findMany({ orderBy: [{ dataset: "asc" }, { sourceId: "asc" }] }),
       prisma.legacyBudgetSetting.findUnique({ where: { id: "default" } }),
       prisma.legacyPortfolioValue.findUnique({ where: { id: "latest" } }),
+      prisma.legacyDatasetRecord.findUnique({ where: { dataset_sourceId: { dataset: "portfolio_tracker_state", sourceId: "main" } } }),
     ]);
 
     const serializedPortfolios = portfolios.map((portfolio) => ({
@@ -187,6 +188,7 @@ export async function GET(request: NextRequest) {
         })),
         legacyData,
         normalizedLegacyData,
+        portfolioTrackerState: legacyTrackerState?.data ?? null,
         legacyRelationalData: {
           portfolioAssets: legacyAssets.map((item) => ({ id: item.id, sourceId: item.sourceId, name: item.name, ticker: item.ticker, isin: item.isin, units: item.units, lastPrice: item.lastPrice, currency: item.currency, totalCost: item.totalCost, unrealizedProfitLoss: item.unrealizedProfitLoss, rawData: item.rawData })),
           portfolioSnapshots: legacySnapshots.map((item) => ({ id: item.id, date: iso(item.snapshotAt), values: item.values })),
