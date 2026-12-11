@@ -50,11 +50,13 @@ Never expose provider secrets in client-side code. Trading 212 integration is re
 The existing Vercel serverless endpoints remain in place:
 
 - `/api/market` — quotes, provider status and FRED macro observations
-- `/api/history` — Finnhub-first daily history with EODHD fallback capped at 20 requests per UTC day
+- `/api/history` — Neon-first daily OHLCV history; provider calls occur only on cache misses
+- `/api/history-admin` — authenticated preload queue and cache status
+- `/api/history-refresh` — CRON_SECRET-protected daily incremental refresh (up to 18 symbols per run)
 - `/api/company` — Finnhub-first company profiles/metrics with EODHD fallback capped at 20 requests per UTC day
 - `/api/news` — public RSS aggregation
 - `/api/trading212` — read-only Trading 212 account summary and positions
 
-Quote refresh cadence, real-time exchange entitlements, history depth and rate limits depend on provider plans. Historical charts use daily data, not intraday ticks.
+Quote refresh cadence, real-time exchange entitlements, history depth and rate limits depend on provider plans. Historical charts use daily data, not intraday ticks. Daily bars are stored in Neon and served from the database after the first successful fetch. The Settings page can queue the portfolio, watchlist, S&P 500 and Nasdaq-100. Vercel Cron refreshes up to 18 symbols per weekday, preserving two EODHD calls from the shared 20-call daily allowance. Set `CRON_SECRET` in Vercel for the scheduled updater. `HISTORY_LOOKBACK_YEARS` defaults to 1; increase it to 5 only when the configured provider plan permits five years of daily history.
 
 This is a personal research workspace, not investment advice.
