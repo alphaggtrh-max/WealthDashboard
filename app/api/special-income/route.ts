@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -13,6 +14,8 @@ function authorized(request: NextRequest) {
   const secret = Buffer.from(expected);
   return supplied.length === secret.length && timingSafeEqual(supplied, secret);
 }
+
+function json(value: unknown): Prisma.InputJsonValue { return value as Prisma.InputJsonValue; }
 
 function asObject(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -126,6 +129,9 @@ export async function GET(request: NextRequest) {
       };
     });
 
+    const syncOverrides = await prisma.legacyDatasetRecord.findMany({
+      where: { dataset: "special_income_sync" },
+    });
     const allCandidates = [
       ...databaseEntries,
       ...savedEntries,
@@ -136,7 +142,13 @@ export async function GET(request: NextRequest) {
     ];
     const normalized = allCandidates.map(normalizeEntry);
     const entries = normalized.filter(isSpecialIncome);
-    const uniqueEntries = [...new Map(entries.map((entry) => [entry.id, entry])).values()]
+    const overrideMap = new Map(syncOverrides.map((row) => [row.sourceId, asObject(row.data)]));
+    const overridden = entries.map((entry) => {
+      const override = overrideMap.get(entry.id);
+      if (!override || override.deleted === true) return entry;
+      return normalizeEntry({ ...entry, ...override, id: entry.id });
+    });
+    const uniqueEntries = [...new Map(overridden.filter(isSpecialIncome).map((entry) => [entry.id, entry])).values()]
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 
     console.info("Special income export completed", {
@@ -168,5 +180,45 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Special income export failed:", error instanceof Error ? error.message : "unknown error");
     return NextResponse.json({ error: "Special income could not be loaded" }, { status: 500 });
+  }
+}
+
+
+export async function POST(request: NextRequest) {
+  if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const body = await request.json() as Record<string, unknown>;
+    const id = typeof body.id === "string" ? body.id.trim().slice(0, 180) : "";
+    const action = body.action;
+    if (!id || (action !== "upsert" && action !== "delete")) {
+      return NextResponse.json({ error: "Invalid special income mutation" }, { status: 400 });
+    }
+    const sourceId = id;
+    if (action === "delete") {
+      await prisma.legacyDatasetRecord.upsert({
+        where: { dataset_sourceId: { dataset: "special_income_sync", sourceId } },
+        create: { id: "special-income-sync-" + sourceId, dataset: "special_income_sync", sourceId, data: json({ deleted: true }) },
+        update: { data: json({ deleted: true }), importedAt: new Date() },
+      });
+      return NextResponse.json({ ok: true, id, deleted: true }, { headers: { "Cache-Control": "no-store" } });
+    }
+    const date = typeof body.date === "string" ? body.date.slice(0, 10) : "";
+    const amount = Number(body.amount);
+    const title = typeof body.title === "string" ? body.title.slice(0, 180) : "Special income";
+    const category = typeof body.category === "string" ? body.category.slice(0, 120) : "Special Income";
+    const note = typeof body.note === "string" ? body.note.slice(0, 1000) : "";
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0) {
+      return NextResponse.json({ error: "Invalid special income date or amount" }, { status: 400 });
+    }
+    const data = { id, date, title, amount, category, note, type: "income", deleted: false };
+    await prisma.legacyDatasetRecord.upsert({
+      where: { dataset_sourceId: { dataset: "special_income_sync", sourceId } },
+      create: { id: "special-income-sync-" + sourceId, dataset: "special_income_sync", sourceId, data: json(data) },
+      update: { data: json(data), importedAt: new Date() },
+    });
+    return NextResponse.json({ ok: true, id, entry: data }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("Special income mutation failed:", error instanceof Error ? error.message : "unknown error");
+    return NextResponse.json({ error: "Special income could not be updated" }, { status: 500 });
   }
 }
