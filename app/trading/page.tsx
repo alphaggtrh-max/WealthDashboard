@@ -23,6 +23,8 @@ export default function TradingWorkspacePage() {
   }, [syncEmbeddedSession]);
 
   const syncEmbeddedSession = useCallback(async () => {
+    if (ssoStartedRef.current) return
+    ssoStartedRef.current = true
     const frame = frameRef.current;
     if (!frame?.contentWindow) return;
     try {
@@ -70,7 +72,7 @@ export default function TradingWorkspacePage() {
           ref={frameRef}
           title="TradingGH CFD trading journal"
           src={TRADINGGH_URL}
-          onLoad={() => setSsoStatus("TradingGH loaded. Establishing your shared account session…")}
+          onLoad={() => { setSsoStatus("TradingGH loaded. Establishing your shared account session…"); window.setTimeout(() => void syncEmbeddedSession(), 700) }}
           allow="clipboard-read; clipboard-write; fullscreen"
           referrerPolicy="strict-origin-when-cross-origin"
         />
