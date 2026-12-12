@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const TRADINGGH_URL = "https://trading-bot-personal-ten.vercel.app/";
 const TRADINGGH_ORIGIN = "https://trading-bot-personal-ten.vercel.app";
@@ -8,6 +8,19 @@ const TRADINGGH_ORIGIN = "https://trading-bot-personal-ten.vercel.app";
 export default function TradingWorkspacePage() {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [ssoStatus, setSsoStatus] = useState("Connecting your TradingGH account…");
+
+  useEffect(() => {
+    const receiveReady = (event: MessageEvent) => {
+      if (
+        event.origin !== TRADINGGH_ORIGIN ||
+        event.source !== frameRef.current?.contentWindow ||
+        event.data?.type !== "TRADINGGH_SSO_READY"
+      ) return;
+      void syncEmbeddedSession();
+    };
+    window.addEventListener("message", receiveReady);
+    return () => window.removeEventListener("message", receiveReady);
+  }, [syncEmbeddedSession]);
 
   const syncEmbeddedSession = useCallback(async () => {
     const frame = frameRef.current;
@@ -57,7 +70,7 @@ export default function TradingWorkspacePage() {
           ref={frameRef}
           title="TradingGH CFD trading journal"
           src={TRADINGGH_URL}
-          onLoad={() => void syncEmbeddedSession()}
+          onLoad={() => setSsoStatus("TradingGH loaded. Establishing your shared account session…")}
           allow="clipboard-read; clipboard-write; fullscreen"
           referrerPolicy="strict-origin-when-cross-origin"
         />
