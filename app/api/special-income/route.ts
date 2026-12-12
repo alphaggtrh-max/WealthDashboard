@@ -164,6 +164,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      authoritative: true,
       entries: uniqueEntries,
       count: uniqueEntries.length,
       diagnostics: {
