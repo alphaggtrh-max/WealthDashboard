@@ -49,13 +49,13 @@ function normalizeEntry(candidate: unknown) {
   };
 }
 
-function isSpecialIncome(entry: ReturnType<typeof normalizeEntry>) {
+function isImportableIncome(entry: ReturnType<typeof normalizeEntry>) {
   return Boolean(
     entry.id &&
     entry.type === "income" &&
-    (/bonus|special\s*income/i.test(entry.title) ||
-      /bonus|special\s*income/i.test(entry.category)) &&
-    /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+    !/^tradinggh(?:-|$)/i.test(entry.id) &&
+    !/^tradinggh(?:-|$)/i.test(entry.category) &&
+    /^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) &&
     Number.isFinite(entry.amount) &&
     entry.amount > 0
   );
