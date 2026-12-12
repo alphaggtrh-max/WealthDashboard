@@ -132,13 +132,16 @@ export async function GET(request: NextRequest) {
     const syncOverrides = await prisma.legacyDatasetRecord.findMany({
       where: { dataset: "special_income_sync" },
     });
+    // Older portfolio/notebook backups may contain stale copies of the same
+    // transaction ID. Put the live Neon cash-flow notebook rows last so they
+    // win deduplication after edits made in Cash Flow & Budget.
     const allCandidates = [
-      ...databaseEntries,
       ...savedEntries,
       ...backupEntries,
       ...ledgerEntries,
       ...currentIncomeEntries,
       ...legacyBudgetEntries,
+      ...databaseEntries,
     ];
     const normalized = allCandidates.map(normalizeEntry);
     const entries = normalized.filter(isSpecialIncome);
