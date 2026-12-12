@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
       if (!sharedSecret || sharedSecret.length < 32) {
         return NextResponse.json({ error: "TradingGH single sign-on is not configured." }, { status: 503 });
       }
-      const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal-ten.vercel.app").replace(/\\/$/, "");
+      const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal-ten.vercel.app").replace(/\/$/, "");
       const upstream = await fetch(tradingGhUrl + "/api/sync?action=wealthdashboard-sso", {
         method: "POST",
         headers: { Authorization: "Bearer " + sharedSecret, "Content-Type": "application/json" },
