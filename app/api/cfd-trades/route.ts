@@ -36,87 +36,45 @@ function json(value: unknown): Prisma.InputJsonValue {
 }
 
 export async function POST(request: NextRequest) {
+  if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 16_384) return NextResponse.json({ error: "Payload too large" }, { status: 413 });
-
   try {
     const body = await request.json() as Record<string, unknown>;
-
-    // Reuse this existing API function for SSO to avoid adding another Vercel function.
-    if (body.action === "tradinggh-sso") {
-      if (!hasValidSiteSession(request)) {
-        return NextResponse.json({ error: "Unlock WealthDashboard before opening the TradingGH workspace." }, { status: 401 });
-      }
-      const sharedSecret = process.env.WEALTHDASHBOARD_CFD_SYNC_TOKEN;
-      if (!sharedSecret || sharedSecret.length < 32) {
-        return NextResponse.json({ error: "TradingGH single sign-on is not configured." }, { status: 503 });
-      }
-      const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal-ten.vercel.app").replace(/\/$/, "");
-      const upstream = await fetch(tradingGhUrl + "/api/sync?action=wealthdashboard-sso", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + sharedSecret, "Content-Type": "application/json" },
-        body: "{}",
-        cache: "no-store",
-        signal: AbortSignal.timeout(10000),
-      });
-      const data = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) {
-        return NextResponse.json({ error: data.error || "TradingGH single sign-on failed." }, { status: upstream.status });
-      }
-      if (data.email !== "alphaggtrh@gmail.com" || typeof data.token !== "string") {
-        return NextResponse.json({ error: "TradingGH returned an unexpected account session." }, { status: 502 });
-      }
-      return NextResponse.json({ email: data.email, token: data.token }, {
-        headers: { "Cache-Control": "no-store, max-age=0", Pragma: "no-cache" },
-      });
-    }
-
-    if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const id = typeof body.id === "string" ? body.id.trim().slice(0, 180) : "";
-    const symbol = typeof body.symbol === "string" ? body.symbol.trim().toUpperCase().slice(0, 32) : "";
-    const dateValue = typeof body.date === "string" ? body.date : "";
-    const amount = Number(body.netPnl);
-    const grossPnl = Number(body.grossPnl);
-    const fees = Number(body.fees);
-    const entry = Number(body.entry);
-    const exit = Number(body.exit);
-    const quantity = Number(body.quantity);
-    const side = body.side === "SELL" ? "SELL" : body.side === "BUY" ? "BUY" : "";
-    const datePart = dateValue.slice(0, 10);
-    const date = new Date(datePart + "T12:00:00Z");
-
-    if (!id || !symbol || !side || !/^\d{4}-\d{2}-\d{2}$/.test(datePart) || !Number.isFinite(date.getTime()) ||
-        !Number.isFinite(amount) || !Number.isFinite(grossPnl) ||
-        !Number.isFinite(fees) || !Number.isFinite(entry) ||
-        !Number.isFinite(exit) || !Number.isFinite(quantity) || quantity <= 0) {
-      return NextResponse.json({ error: "Invalid CFD trade payload" }, { status: 400 });
-    }
-
+    if (!id) return NextResponse.json({ error: "Missing transaction ID" }, { status: 400 });
     const sourceId = id;
-    const recordId = "tradinggh-cfd-trade:" + sourceId;
-    const entryDate = datePart;
+    if (body.action === "delete") {
+      await prisma.legacyDatasetRecord.deleteMany({ where: { dataset: "tradinggh_cfd_trade", sourceId } });
+      return NextResponse.json({ ok: true, id, deleted: true }, { headers: { "Cache-Control": "no-store" } });
+    }
+    const datePart = typeof body.date === "string" ? body.date.slice(0, 10) : "";
+    const amount = Number(body.netPnl ?? body.pnl);
+    const fees = Number(body.fees ?? 0);
+    const symbol = typeof body.symbol === "string" ? body.symbol.trim().toUpperCase().slice(0, 32) : "";
+    const title = typeof body.title === "string" ? body.title.slice(0, 160) : (symbol ? symbol + " CFD trade" : "CFD trade");
+    const note = typeof body.note === "string" ? body.note.slice(0, 1000) : "";
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(datePart) || !Number.isFinite(new Date(datePart + "T12:00:00Z").getTime()) ||
+        !Number.isFinite(amount) || !Number.isFinite(fees)) {
+      return NextResponse.json({ error: "Invalid CFD transaction payload" }, { status: 400 });
+    }
     const row = {
       id: "tradinggh-cfd-" + sourceId,
       source: "tradinggh",
       sourceKey: "tradinggh-cfd:" + sourceId,
       type: "income",
-      date: entryDate,
-      title: symbol + " CFD trade",
+      date: datePart,
+      title,
       amount: Math.round(amount * 100) / 100,
       category: "CFD trade",
-      note: side + " · " + quantity + " units · Entry " + entry + " · Exit " + exit +
-        " · Gross P&L " + grossPnl + " EUR · Fees " + fees + " EUR",
+      note: note || (fees ? "Fees: " + fees + " EUR" : ""),
     };
-
     await prisma.legacyDatasetRecord.upsert({
       where: { dataset_sourceId: { dataset: "tradinggh_cfd_trade", sourceId } },
-      create: { id: recordId, dataset: "tradinggh_cfd_trade", sourceId, data: json(row) },
+      create: { id: "tradinggh-cfd-trade:" + sourceId, dataset: "tradinggh_cfd_trade", sourceId, data: json(row) },
       update: { data: json(row), importedAt: new Date() },
     });
-
-    return NextResponse.json({ ok: true, id: row.id, entry: row }, {
-      headers: { "Cache-Control": "no-store, max-age=0" },
-    });
+    return NextResponse.json({ ok: true, id: row.id, entry: row }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("TradingGH CFD trade ingest failed:", error instanceof Error ? error.message : "unknown error");
     return NextResponse.json({ error: "CFD trade could not be saved" }, { status: 500 });
