@@ -10,13 +10,31 @@ type Row = Record<string, unknown>;
 function obj(value: unknown): Row { return value && typeof value === "object" && !Array.isArray(value) ? value as Row : {}; }
 function arr(value: unknown): unknown[] { return Array.isArray(value) ? value : []; }
 function json(value: unknown): Prisma.InputJsonValue { return (value === undefined ? {} : value) as Prisma.InputJsonValue; }
+function specialIncomeRows(value: unknown) {
+  return arr(value).map((item) => obj(item)).filter((row) => {
+    const type = String(row.type ?? "").toLowerCase();
+    const title = String(row.title ?? "");
+    const category = String(row.category ?? "");
+    return type === "income" && (/bonus/i.test(title) || /special\s*income/i.test(title + " " + category));
+  }).map((row) => ({
+    id: String(row.id ?? ""),
+    date: String(row.date ?? ""),
+    title: String(row.title ?? "Special income"),
+    amount: Number(row.amount ?? 0),
+    category: String(row.category ?? "Special Income"),
+    note: String(row.note ?? ""),
+  })).filter((row) => row.id && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && Number.isFinite(row.amount) && row.amount > 0);
+}
 
 export async function GET() {
   try {
     const saved = await prisma.legacyDatasetRecord.findUnique({
       where: { dataset_sourceId: { dataset: DATASET, sourceId: SOURCE_ID } },
     });
-    if (saved) return NextResponse.json({ ok: true, source: "neon", ...obj(saved.data) }, { headers: { "Cache-Control": "no-store" } });
+    if (saved) {
+      const savedData = obj(saved.data);
+      return NextResponse.json({ ok: true, source: "neon", ...savedData, specialIncome: specialIncomeRows(savedData.notebookEntries) }, { headers: { "Cache-Control": "no-store" } });
+    }
 
     const backup = await prisma.appPreference.findUnique({ where: { key: "legacy_browser_data_v1" } });
     if (!backup) return NextResponse.json({ ok: true, source: "empty", state: null, budgetData: null, notebookEntries: [], csvImportHistory: [] }, { headers: { "Cache-Control": "no-store" } });
@@ -28,6 +46,7 @@ export async function GET() {
     const csvImportHistory = arr(storage["wealth-csv-import-history-v1"]);
     return NextResponse.json({
       ok: true, source: "legacy-backup", state, budgetData, notebookEntries, csvImportHistory,
+      specialIncome: specialIncomeRows(notebookEntries),
       migratedAt: envelope.migratedAt ?? null,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
