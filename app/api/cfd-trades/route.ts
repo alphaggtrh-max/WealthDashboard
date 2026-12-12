@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -15,17 +15,63 @@ function authorized(request: NextRequest) {
   return supplied.length === secret.length && timingSafeEqual(supplied, secret);
 }
 
+
+function hasValidSiteSession(request: NextRequest) {
+  const secret = process.env.SITE_AUTH_SECRET;
+  const token = request.cookies.get("wealth_access")?.value || "";
+  if (!secret || !token) return false;
+  const [issued, signature, ...rest] = token.split(".");
+  if (!issued || !signature || rest.length) return false;
+  const timestamp = Number(issued);
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(timestamp) || now - timestamp > 7 * 24 * 60 * 60 || timestamp > now + 60) return false;
+  const expected = createHmac("sha256", secret).update(issued).digest();
+  let supplied: Buffer;
+  try { supplied = Buffer.from(signature, "base64url"); } catch { return false; }
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
 function json(value: unknown): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
 }
 
 export async function POST(request: NextRequest) {
-  if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 16_384) return NextResponse.json({ error: "Payload too large" }, { status: 413 });
 
   try {
     const body = await request.json() as Record<string, unknown>;
+
+    // Reuse this existing API function for SSO to avoid adding another Vercel function.
+    if (body.action === "tradinggh-sso") {
+      if (!hasValidSiteSession(request)) {
+        return NextResponse.json({ error: "Unlock WealthDashboard before opening the TradingGH workspace." }, { status: 401 });
+      }
+      const sharedSecret = process.env.WEALTHDASHBOARD_CFD_SYNC_TOKEN;
+      if (!sharedSecret || sharedSecret.length < 32) {
+        return NextResponse.json({ error: "TradingGH single sign-on is not configured." }, { status: 503 });
+      }
+      const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal-ten.vercel.app").replace(/\\/$/, "");
+      const upstream = await fetch(tradingGhUrl + "/api/sync?action=wealthdashboard-sso", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + sharedSecret, "Content-Type": "application/json" },
+        body: "{}",
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        return NextResponse.json({ error: data.error || "TradingGH single sign-on failed." }, { status: upstream.status });
+      }
+      if (data.email !== "alphaggtrh@gmail.com" || typeof data.token !== "string") {
+        return NextResponse.json({ error: "TradingGH returned an unexpected account session." }, { status: 502 });
+      }
+      return NextResponse.json({ email: data.email, token: data.token }, {
+        headers: { "Cache-Control": "no-store, max-age=0", Pragma: "no-cache" },
+      });
+    }
+
+    if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const id = typeof body.id === "string" ? body.id.trim().slice(0, 180) : "";
     const symbol = typeof body.symbol === "string" ? body.symbol.trim().toUpperCase().slice(0, 32) : "";
     const dateValue = typeof body.date === "string" ? body.date : "";
