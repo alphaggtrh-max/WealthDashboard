@@ -11,7 +11,7 @@ function obj(value: unknown): Row { return value && typeof value === "object" &&
 function arr(value: unknown): unknown[] { return Array.isArray(value) ? value : []; }
 function json(value: unknown): Prisma.InputJsonValue { return (value === undefined ? {} : value) as Prisma.InputJsonValue; }
 function specialIncomeRows(value: unknown) {
-  return arr(value).map((item) => obj(item)).filter((row) => {
+  const rows = arr(value).map((item) => obj(item)).filter((row) => {
     const type = String(row.type ?? "").toLowerCase();
     const title = String(row.title ?? "");
     const category = String(row.category ?? "");
@@ -24,16 +24,19 @@ function specialIncomeRows(value: unknown) {
     category: String(row.category ?? "Special Income"),
     note: String(row.note ?? ""),
   })).filter((row) => row.id && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && Number.isFinite(row.amount) && row.amount > 0);
+  return [...new Map(rows.map((row) => [row.id, row])).values()];
 }
 
 export async function GET() {
   try {
-    const saved = await prisma.legacyDatasetRecord.findUnique({
-      where: { dataset_sourceId: { dataset: DATASET, sourceId: SOURCE_ID } },
-    });
+    const [saved, cloudNotebookEntries] = await Promise.all([
+      prisma.legacyDatasetRecord.findUnique({ where: { dataset_sourceId: { dataset: DATASET, sourceId: SOURCE_ID } } }),
+      prisma.legacyNotebookEntry.findMany({ orderBy: [{ entryDate: "asc" }, { id: "asc" }] }),
+    ]);
+    const combinedNotebookEntries = [...(saved ? arr(obj(saved.data).notebookEntries) : []), ...cloudNotebookEntries.map((row) => row.rawData)];
     if (saved) {
       const savedData = obj(saved.data);
-      return NextResponse.json({ ok: true, source: "neon", ...savedData, specialIncome: specialIncomeRows(savedData.notebookEntries) }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ ok: true, source: "neon", ...savedData, specialIncome: specialIncomeRows(combinedNotebookEntries) }, { headers: { "Cache-Control": "no-store" } });
     }
 
     const backup = await prisma.appPreference.findUnique({ where: { key: "legacy_browser_data_v1" } });
@@ -46,7 +49,7 @@ export async function GET() {
     const csvImportHistory = arr(storage["wealth-csv-import-history-v1"]);
     return NextResponse.json({
       ok: true, source: "legacy-backup", state, budgetData, notebookEntries, csvImportHistory,
-      specialIncome: specialIncomeRows(notebookEntries),
+      specialIncome: specialIncomeRows([...notebookEntries, ...cloudNotebookEntries.map((row) => row.rawData)]),
       migratedAt: envelope.migratedAt ?? null,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
