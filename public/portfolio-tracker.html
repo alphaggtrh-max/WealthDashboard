@@ -984,6 +984,7 @@ function scheduleCloudSave(){
 }
 function save(){scheduleCloudSave();}
 let state=load()||fresh();
+let specialIncomeEntries=[];
 const heatBase={m:Math.round(state.settings.monthly),y:Math.round(state.calc.years)};
 let C=null;
 let view='overview';
@@ -1002,7 +1003,7 @@ function compute(){
   (state.transfers||[]).forEach(t=>{if(paidBy[t.assetId]!==undefined)paidBy[t.assetId]+=t.amount;});
   const cashBasis=state.cashBasisAdjustments||[];
   total+=cashBasis.reduce((sum,x)=>sum+(Number(x.contribution)||0),0);
-  total+=budgetCashTotal();
+  total+=budgetCashTotal()+specialIncomeAmount();
   const snaps=state.snapshots.slice().sort((a,b)=>a.date.localeCompare(b.date));
   const last=snaps.length?snaps[snaps.length-1]:null;
   let value=null, paidAtSnap=null; const valueBy={}, paidBySnap={};
@@ -1013,7 +1014,7 @@ function compute(){
     (state.transfers||[]).forEach(t=>{if(t.date<=last.date&&paidBySnap[t.assetId]!==undefined)paidBySnap[t.assetId]+=t.amount;});
     const cashContributionsAtSnap=(budgetData.incomes||[]).filter(x=>String(x.month||'')<=last.date.slice(0,7)).reduce((sum,x)=>sum+(x.spent||[]).reduce((v,z)=>v+(isCashAllocation(z)?Number(z.amount)||0:0),0),0);
     const transfersAtSnap=(state.transfers||[]).filter(t=>t.date<=last.date).reduce((sum,t)=>sum+(Number(t.amount)||0),0);
-    paidAtSnap=deposits.filter(d=>d.date<=last.date).reduce((sum,d)=>sum+(Number(d.amount)||0),0)+cashBasis.filter(x=>x.date<=last.date).reduce((sum,x)=>sum+(Number.isFinite(Number(x.contribution))?Number(x.contribution):(Number(x.basis)||0)),0)+cashContributionsAtSnap;
+    paidAtSnap=deposits.filter(d=>d.date<=last.date).reduce((sum,d)=>sum+(Number(d.amount)||0),0)+cashBasis.filter(x=>x.date<=last.date).reduce((sum,x)=>sum+(Number.isFinite(Number(x.contribution))?Number(x.contribution):(Number(x.basis)||0)),0)+cashContributionsAtSnap+specialIncomeAmountAt(last.date);
   }
   return {deposits:deposits,paidBy:paidBy,total:total,cash:budgetCashBalance(),snaps:snaps,last:last,value:value,valueBy:valueBy,paidBySnap:paidBySnap,paidAtSnap:paidAtSnap,cashBasisAdjustments:cashBasis};
 }
@@ -1797,8 +1798,10 @@ function bSave(){if(typeof nbSyncBudget==='function')nbSyncBudget();scheduleClou
 function isCashAllocation(z){return /^(cash|sparen|saving|savings)$/i.test(String(z.category||'').trim())||/(^|[^a-z])(cash|sparen|savings)([^a-z]|$)/i.test(String(z.name||''));}
 function budgetCashTotal(){return budgetData.incomes.reduce((sum,x)=>sum+(x.spent||[]).reduce((v,z)=>v+(isCashAllocation(z)?Number(z.amount)||0:0),0),0);}
 function cashTransferred(){return (state.transfers||[]).reduce((sum,t)=>sum+(Number(t.amount)||0),0);}
-function budgetCashBalance(){return Math.max(0,budgetCashTotal()+((state.cashAdjustments||[]).reduce((sum,x)=>sum+(Number(x.amount)||0),0))-cashTransferred());}
- function budgetCashBalanceAt(date){const month=String(date||'').slice(0,7),allocated=budgetData.incomes.filter(x=>String(x.month||'')<=month).reduce((sum,x)=>sum+(x.spent||[]).reduce((v,z)=>v+(isCashAllocation(z)?Number(z.amount)||0:0),0),0),adjustments=(state.cashAdjustments||[]).filter(x=>String(x.date||'')<=date).reduce((sum,x)=>sum+(Number(x.amount)||0),0),transfers=(state.transfers||[]).filter(x=>String(x.date||'')<=date).reduce((sum,x)=>sum+(Number(x.amount)||0),0);return Math.max(0,allocated+adjustments-transfers);}
+function specialIncomeAmount(){return (specialIncomeEntries||[]).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0);}
+function specialIncomeAmountAt(date){return (specialIncomeEntries||[]).filter(x=>String(x.date||'')<=date).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0);}
+function budgetCashBalance(){return Math.max(0,budgetCashTotal()+specialIncomeAmount()+((state.cashAdjustments||[]).reduce((sum,x)=>sum+(Number(x.amount)||0),0))-cashTransferred());}
+ function budgetCashBalanceAt(date){const month=String(date||'').slice(0,7),allocated=budgetData.incomes.filter(x=>String(x.month||'')<=month).reduce((sum,x)=>sum+(x.spent||[]).reduce((v,z)=>v+(isCashAllocation(z)?Number(z.amount)||0:0),0),0),adjustments=(state.cashAdjustments||[]).filter(x=>String(x.date||'')<=date).reduce((sum,x)=>sum+(Number(x.amount)||0),0),transfers=(state.transfers||[]).filter(x=>String(x.date||'')<=date).reduce((sum,x)=>sum+(Number(x.amount)||0),0);return Math.max(0,allocated+specialIncomeAmountAt(date)+adjustments-transfers);}
 function renderBudget(){
   const monthIncomes=budgetData.incomes.filter(x=>x.month===budgetMonth),extra=monthIncomes.reduce((a,x)=>a+x.amount,0);
   const extraSpent=monthIncomes.reduce((a,x)=>a+(x.spent||[]).reduce((v,z)=>v+z.amount,0),0);
@@ -2614,6 +2617,7 @@ async function initializePortfolioCloud(){
       if(!Array.isArray(budgetData.assets))budgetData.assets=[];
     }
     notebookEntries=Array.isArray(data.notebookEntries)?data.notebookEntries:[];
+    specialIncomeEntries=Array.isArray(data.specialIncome)?data.specialIncome:[];
     csvImportHistory=Array.isArray(data.csvImportHistory)?data.csvImportHistory:[];
     cloudReady=true;
     if(data.source==='legacy-backup')scheduleCloudSave();
