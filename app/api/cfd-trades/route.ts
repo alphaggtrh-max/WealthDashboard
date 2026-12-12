@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     const exit = Number(body.exit);
     const quantity = Number(body.quantity);
     const side = body.side === "SELL" ? "SELL" : body.side === "BUY" ? "BUY" : "";
-    const date = new Date(dateValue);
+    const datePart = dateValue.slice(0, 10);\n    const date = new Date(datePart + "T12:00:00Z");
 
     if (!id || !symbol || !side || !Number.isFinite(date.getTime()) ||
         !Number.isFinite(amount) || !Number.isFinite(grossPnl) ||
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
 
     const sourceId = id;
     const recordId = "tradinggh-cfd-trade:" + sourceId;
-    const entryDate = date.toISOString().slice(0, 10);
+    const entryDate = datePart;
     const row = {
       id: "tradinggh-cfd-" + sourceId,
       source: "tradinggh",
