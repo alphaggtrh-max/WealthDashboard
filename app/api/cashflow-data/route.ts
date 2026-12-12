@@ -20,7 +20,7 @@ export async function GET() {
       prisma.legacyBudgetSetting.findUnique({ where: { id: "default" } }),
       prisma.legacyBudgetExpense.findMany({ orderBy: { name: "asc" } }),
       prisma.legacyBudgetIncome.findMany({ orderBy: [{ month: "asc" }, { name: "asc" }] }),
-      prisma.legacyDatasetRecord.findMany({ where: { dataset: { in: ["budget_assets", "cashflow_settings", "csv_import_history"] } }, orderBy: [{ dataset: "asc" }, { sourceId: "asc" }] }),
+      prisma.legacyDatasetRecord.findMany({ where: { dataset: { in: ["budget_assets", "cashflow_settings", "csv_import_history", "tradinggh_cfd_trade"] } }, orderBy: [{ dataset: "asc" }, { sourceId: "asc" }] }),
     ]);
     const settingRaw = obj(setting?.rawData);
     const budget = {
@@ -36,7 +36,10 @@ export async function GET() {
     const settingsData = obj(settings?.data);
     return NextResponse.json({
       ok: true,
-      entries: entries.map((x) => x.rawData),
+      entries: [
+        ...entries.map((x) => x.rawData),
+        ...extras.filter((x) => x.dataset === "tradinggh_cfd_trade").map((x) => x.data),
+      ],
       budget,
       startMonth: str(settingsData.startMonth),
       skippedBaselines: arr(settingsData.skippedBaselines).map(String),
