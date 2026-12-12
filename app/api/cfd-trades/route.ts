@@ -36,9 +36,10 @@ export async function POST(request: NextRequest) {
     const exit = Number(body.exit);
     const quantity = Number(body.quantity);
     const side = body.side === "SELL" ? "SELL" : body.side === "BUY" ? "BUY" : "";
-    const datePart = dateValue.slice(0, 10);\n    const date = new Date(datePart + "T12:00:00Z");
+    const datePart = dateValue.slice(0, 10);
+    const date = new Date(datePart + "T12:00:00Z");
 
-    if (!id || !symbol || !side || !Number.isFinite(date.getTime()) ||
+    if (!id || !symbol || !side || !/^\\d{4}-\\d{2}-\\d{2}$/.test(datePart) || !Number.isFinite(date.getTime()) ||
         !Number.isFinite(amount) || !Number.isFinite(grossPnl) ||
         !Number.isFinite(fees) || !Number.isFinite(entry) ||
         !Number.isFinite(exit) || !Number.isFinite(quantity) || quantity <= 0) {
