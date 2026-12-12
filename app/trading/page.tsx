@@ -13,9 +13,11 @@ export default function TradingWorkspacePage() {
     const frame = frameRef.current;
     if (!frame?.contentWindow) return;
     try {
-      const response = await fetch("/api/tradinggh/sso", {
+      const response = await fetch("/api/cfd-trades", {
         method: "POST",
         credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "tradinggh-sso" }),
         cache: "no-store",
       });
       const data = await response.json().catch(() => ({}));
