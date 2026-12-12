@@ -7,26 +7,17 @@ const TRADINGGH_ORIGIN = "https://trading-bot-personal-ten.vercel.app";
 
 export default function TradingWorkspacePage() {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const ssoStartedRef = useRef(false);
   const [ssoStatus, setSsoStatus] = useState("Connecting your TradingGH account…");
 
-  useEffect(() => {
-    const receiveReady = (event: MessageEvent) => {
-      if (
-        event.origin !== TRADINGGH_ORIGIN ||
-        event.source !== frameRef.current?.contentWindow ||
-        event.data?.type !== "TRADINGGH_SSO_READY"
-      ) return;
-      void syncEmbeddedSession();
-    };
-    window.addEventListener("message", receiveReady);
-    return () => window.removeEventListener("message", receiveReady);
-  }, [syncEmbeddedSession]);
-
   const syncEmbeddedSession = useCallback(async () => {
-    if (ssoStartedRef.current) return
-    ssoStartedRef.current = true
+    if (ssoStartedRef.current) return;
+    ssoStartedRef.current = true;
     const frame = frameRef.current;
-    if (!frame?.contentWindow) return;
+    if (!frame?.contentWindow) {
+      ssoStartedRef.current = false;
+      return;
+    }
     try {
       const response = await fetch("/api/cfd-trades", {
         method: "POST",
@@ -43,9 +34,23 @@ export default function TradingWorkspacePage() {
       }, TRADINGGH_ORIGIN);
       setSsoStatus("Connected to TradingGH as alphaggtrh@gmail.com.");
     } catch (error) {
+      ssoStartedRef.current = false;
       setSsoStatus(error instanceof Error ? error.message : "TradingGH sign-in could not be completed.");
     }
   }, []);
+
+  useEffect(() => {
+    const receiveReady = (event: MessageEvent) => {
+      if (
+        event.origin !== TRADINGGH_ORIGIN ||
+        event.source !== frameRef.current?.contentWindow ||
+        event.data?.type !== "TRADINGGH_SSO_READY"
+      ) return;
+      void syncEmbeddedSession();
+    };
+    window.addEventListener("message", receiveReady);
+    return () => window.removeEventListener("message", receiveReady);
+  }, [syncEmbeddedSession]);
 
   return (
     <section className="trading-workspace">
@@ -72,7 +77,10 @@ export default function TradingWorkspacePage() {
           ref={frameRef}
           title="TradingGH CFD trading journal"
           src={TRADINGGH_URL}
-          onLoad={() => { setSsoStatus("TradingGH loaded. Establishing your shared account session…"); window.setTimeout(() => void syncEmbeddedSession(), 700) }}
+          onLoad={() => {
+            setSsoStatus("TradingGH loaded. Establishing your shared account session…");
+            window.setTimeout(() => void syncEmbeddedSession(), 700);
+          }}
           allow="clipboard-read; clipboard-write; fullscreen"
           referrerPolicy="strict-origin-when-cross-origin"
         />
