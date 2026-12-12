@@ -143,10 +143,10 @@ export async function GET(request: NextRequest) {
     const normalized = allCandidates.map(normalizeEntry);
     const entries = normalized.filter(isSpecialIncome);
     const overrideMap = new Map(syncOverrides.map((row) => [row.sourceId, asObject(row.data)]));
-    const overridden = entries.map((entry) => {
+    const overridden = entries.flatMap((entry) => {
       const override = overrideMap.get(entry.id);
-      if (!override || override.deleted === true) return entry;
-      return normalizeEntry({ ...entry, ...override, id: entry.id });
+      if (override?.deleted === true) return [];
+      return [override ? normalizeEntry({ ...entry, ...override, id: entry.id }) : entry];
     });
     const uniqueEntries = [...new Map(overridden.filter(isSpecialIncome).map((entry) => [entry.id, entry])).values()]
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
