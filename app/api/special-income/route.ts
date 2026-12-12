@@ -207,7 +207,7 @@ export async function POST(request: NextRequest) {
     const title = typeof body.title === "string" ? body.title.slice(0, 180) : "Special income";
     const category = typeof body.category === "string" ? body.category.slice(0, 120) : "Special Income";
     const note = typeof body.note === "string" ? body.note.slice(0, 1000) : "";
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0) {
       return NextResponse.json({ error: "Invalid special income date or amount" }, { status: 400 });
     }
     const data = { id, date, title, amount, category, note, type: "income", deleted: false };
