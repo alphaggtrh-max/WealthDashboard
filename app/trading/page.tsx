@@ -1,15 +1,42 @@
 "use client";
 
+import { useCallback, useRef, useState } from "react";
+
 const TRADINGGH_URL = "https://trading-bot-personal-ten.vercel.app/";
+const TRADINGGH_ORIGIN = "https://trading-bot-personal-ten.vercel.app";
 
 export default function TradingWorkspacePage() {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [ssoStatus, setSsoStatus] = useState("Connecting your TradingGH account…");
+
+  const syncEmbeddedSession = useCallback(async () => {
+    const frame = frameRef.current;
+    if (!frame?.contentWindow) return;
+    try {
+      const response = await fetch("/api/tradinggh/sso", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Single sign-on failed.");
+      frame.contentWindow.postMessage({
+        type: "WEALTHDASHBOARD_TRADINGGH_SSO",
+        session: data,
+      }, TRADINGGH_ORIGIN);
+      setSsoStatus("Connected to TradingGH as alphaggtrh@gmail.com.");
+    } catch (error) {
+      setSsoStatus(error instanceof Error ? error.message : "TradingGH sign-in could not be completed.");
+    }
+  }, []);
+
   return (
     <section className="trading-workspace">
       <header className="page-header">
         <div>
           <div className="eyebrow">CFD JOURNAL · PERFORMANCE & REVIEW</div>
           <h1>Trading Workspace</h1>
-          <p className="muted">Your TradingGH CFD journal, integrated into WealthDashboard.</p>
+          <p className="muted">Your TradingGH journal, integrated with the standalone interface and shared cloud database.</p>
         </div>
         <div className="header-actions">
           <a className="button" href={TRADINGGH_URL} target="_blank" rel="noopener noreferrer">
@@ -20,13 +47,15 @@ export default function TradingWorkspacePage() {
 
       <div className="trading-workspace-note">
         <span className="trading-workspace-note-dot" />
-        Existing TradingGH account and CFD journal data are retained. Sign in with your usual TradingGH credentials inside the workspace if prompted.
+        {ssoStatus} Trade history and imported special income are stored in the TradingGH cloud database, not browser storage.
       </div>
 
       <div className="trading-workspace-frame">
         <iframe
+          ref={frameRef}
           title="TradingGH CFD trading journal"
           src={TRADINGGH_URL}
+          onLoad={() => void syncEmbeddedSession()}
           allow="clipboard-read; clipboard-write; fullscreen"
           referrerPolicy="strict-origin-when-cross-origin"
         />
