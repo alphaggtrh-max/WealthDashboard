@@ -139,19 +139,17 @@ export async function GET(request: NextRequest) {
       ...savedEntries,
       ...backupEntries,
       ...ledgerEntries,
-      ...currentIncomeEntries,
-      ...legacyBudgetEntries,
       ...databaseEntries,
     ];
     const normalized = allCandidates.map(normalizeEntry);
-    const entries = normalized.filter(isSpecialIncome);
+    const entries = normalized.filter(isImportableIncome);
     const overrideMap = new Map(syncOverrides.map((row) => [row.sourceId, asObject(row.data)]));
     const overridden = entries.flatMap((entry) => {
       const override = overrideMap.get(entry.id);
       if (override?.deleted === true) return [];
       return [override ? normalizeEntry({ ...entry, ...override, id: entry.id }) : entry];
     });
-    const uniqueEntries = [...new Map(overridden.filter(isSpecialIncome).map((entry) => [entry.id, entry])).values()]
+    const uniqueEntries = [...new Map(overridden.filter(isImportableIncome).map((entry) => [entry.id, entry])).values()]
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 
     console.info("Special income export completed", {
