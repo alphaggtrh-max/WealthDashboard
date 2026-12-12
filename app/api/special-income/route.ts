@@ -55,7 +55,7 @@ function isImportableIncome(entry: ReturnType<typeof normalizeEntry>) {
     entry.type === "income" &&
     !/^tradinggh(?:-|$)/i.test(entry.id) &&
     !/^tradinggh(?:-|$)/i.test(entry.category) &&
-    /^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
     Number.isFinite(entry.amount) &&
     entry.amount > 0
   );
