@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     const symbol = typeof body.symbol === "string" ? body.symbol.trim().toUpperCase().slice(0, 32) : "";
     const title = typeof body.title === "string" ? body.title.slice(0, 160) : (symbol ? symbol + " CFD trade" : "CFD trade");
     const note = typeof body.note === "string" ? body.note.slice(0, 1000) : "";
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(datePart) || !Number.isFinite(new Date(datePart + "T12:00:00Z").getTime()) ||
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart) || !Number.isFinite(new Date(datePart + "T12:00:00Z").getTime()) ||
         !Number.isFinite(amount) || !Number.isFinite(fees)) {
       return NextResponse.json({ error: "Invalid CFD transaction payload" }, { status: 400 });
     }
