@@ -302,7 +302,18 @@
       this._allRaw = raw;
       this._raw = raw;
       const horizon = this.$('horizon')?.value || 'all';
-      const allTrades = Array.isArray(raw?.trades) ? raw.trades : [];
+      const sourceTrades = Array.isArray(raw?.trades) ? raw.trades : [];
+      // WealthDashboard supplies a strict historical window. Apply it again
+      // inside the animation engine so future-dated cash-flow rows can never
+      // influence the curve, including after a refresh or horizon change.
+      const asOf = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(raw?.asOf || '')) ? String(raw.asOf) : '';
+      const startDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(raw?.startDate || '')) ? String(raw.startDate) : '';
+      const allTrades = asOf
+        ? sourceTrades.filter(trade => {
+            const date = String(trade.date || '').slice(0, 10);
+            return /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date <= asOf && (!startDate || date >= startDate);
+          })
+        : sourceTrades;
       const latestDate = allTrades.reduce((latest, trade) => String(trade.date || '').slice(0, 10) > latest ? String(trade.date || '').slice(0, 10) : latest, '');
       const latest = latestDate ? new Date(latestDate + 'T00:00:00Z') : null;
       const months = ({ '1m': 1, '3m': 3, '6m': 6, '1y': 12, '3y': 36 })[horizon];
