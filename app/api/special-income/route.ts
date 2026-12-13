@@ -160,7 +160,7 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
     const today = todayInBerlin();
     const recordingStartMonth = String(asObject(cashflowSettings?.data).startMonth || "");
-    const recordingStartDate = /^\\d{4}-\\d{2}$/.test(recordingStartMonth)
+    const recordingStartDate = /^\d{4}-\d{2}$/.test(recordingStartMonth)
       ? recordingStartMonth + "-01"
       : (uniqueEntries[0]?.date || today);
     // Future-dated records remain in WealthDashboard, but are not exported as
