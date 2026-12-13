@@ -3,7 +3,7 @@ import {createElement,useEffect,useMemo,useRef,useState} from "react";
 
 type JourneyEntry={id:string;date:string;title:string;amount:number;type:"income"|"expense";category?:string;note?:string};
 function localToday(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=(type:string)=>parts.find(x=>x.type===type)?.value||"";return get("year")+"-"+get("month")+"-"+get("day");}
-type TradeJourneyElement=HTMLElement&{data?:{trades:Array<{date:string;asset:string;side:string;pnl:number;note:string}>};speed:number};
+type TradeJourneyElement=HTMLElement&{data?:{trades:Array<{date:string;asset:string;side:string;pnl:number;note:string}>;asOf?:string;startDate?:string};speed:number};
 export default function IncomeTradeJourney({entries,startMonth}:{entries:JourneyEntry[];startMonth:string}){
  const host=useRef<TradeJourneyElement|null>(null);
  const [today,setToday]=useState(localToday);
