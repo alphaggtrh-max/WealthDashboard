@@ -14,7 +14,7 @@ function hasValidSiteSession(request: NextRequest) {
 
   const timestamp = Number(issued);
   const now = Math.floor(Date.now() / 1000);
-  if (!Number.isFinite(timestamp) || now - timestamp > 7 * 24 * 60 * 60 || timestamp > now + 60) return false;
+  if (!Number.isFinite(timestamp) || now - timestamp > 30 * 24 * 60 * 60 || timestamp > now + 60) return false;
 
   const expected = createHmac("sha256", secret).update(issued).digest();
   const supplied = Buffer.from(signature, "base64url");
