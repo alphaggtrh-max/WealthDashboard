@@ -29,18 +29,21 @@ function applySharedAppIcon(identity:any){
  const type=selected.includes("svg")?"image/svg+xml":selected.startsWith("data:image/png")?"image/png":"image/*";
  document.querySelectorAll<HTMLLinkElement>('link[rel="icon"],link[rel="shortcut icon"],link[rel="apple-touch-icon"]').forEach(link=>{link.href=selected;link.type=type;});
 }
-\nexport default function AppShell({children}:{children:React.ReactNode}){
+
+export default function AppShell({children}:{children:React.ReactNode}){
  const pathname=usePathname();
  useEffect(()=>{
   if(pathname==="/login")return;
   let cancelled=false;
   const syncAppearance=async()=>{
    try{
-    const [themeResponse,accountResponse]=await Promise.all([
+    const [themeResponse,accountResponse,iconResponse]=await Promise.all([
      fetch("/api/tradinggh-theme",{cache:"no-store",credentials:"same-origin"}),
-     fetch("/api/account/profile",{cache:"no-store",credentials:"same-origin"})
+     fetch("/api/account/profile",{cache:"no-store",credentials:"same-origin"}),
+     fetch("/api/app-identity",{cache:"no-store",credentials:"same-origin"})
     ]);
     if(cancelled)return;
+    if(iconResponse.ok){const identity=await iconResponse.json();if(!cancelled)applySharedAppIcon(identity);}
     if(themeResponse.ok){const theme=await themeResponse.json();document.documentElement.dataset.tradingghTheme=theme.theme==="retro"?"retro":"modern";}
     if(accountResponse.ok){const account=await accountResponse.json();if(!cancelled){if(account.colorSettingsAvailable)applyProfitLossColors(account.profitLossColors);else console.warn("TradingGH custom colours unavailable; settings status:",account.colorSettingsStatus);}}
    }catch(error){console.error("Shared TradingGH appearance sync failed",error);}
