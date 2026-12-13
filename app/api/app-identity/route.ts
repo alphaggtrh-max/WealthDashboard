@@ -8,12 +8,22 @@ const tradingGhUrl = () => (process.env.TRADINGGH_URL || "https://trading-bot-pe
 export async function GET(request: NextRequest) {
   try {
     const token = request.cookies.get("tradinggh_session")?.value;
-    const response = await fetch(tradingGhUrl() + "/api/user-settings", {
+    let response = await fetch(tradingGhUrl() + "/api/user-settings", {
       method: "GET",
       headers: token ? { Authorization: "Bearer " + token, Accept: "application/json" } : { Accept: "application/json" },
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
+    // The icon is public identity. If a stale session cookie is present,
+    // retry anonymously so the server-wide icon still loads for the visitor.
+    if (response.status === 401 && token) {
+      response = await fetch(tradingGhUrl() + "/api/user-settings", {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+    }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) return NextResponse.json({ error: data.error || "App identity is unavailable." }, { status: response.status });
     return NextResponse.json({
