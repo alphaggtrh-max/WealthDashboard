@@ -7,23 +7,23 @@ const TRADINGGH_ORIGIN = "https://trading-bot-personal-ten.vercel.app";
 
 export default function TradingWorkspacePage() {
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const ssoStartedRef = useRef(false);
+  const ssoRequestRef = useRef(false);
   const [ssoStatus, setSsoStatus] = useState("Connecting your TradingGH account…");
 
   const syncEmbeddedSession = useCallback(async () => {
-    if (ssoStartedRef.current) return;
-    ssoStartedRef.current = true;
+    if (ssoRequestRef.current) return;
+    ssoRequestRef.current = true;
     const frame = frameRef.current;
     if (!frame?.contentWindow) {
-      ssoStartedRef.current = false;
+      ssoRequestRef.current = false;
       return;
     }
+
+    setSsoStatus("Authorizing your existing TradingGH account…");
     try {
-      const response = await fetch("/api/cfd-trades", {
+      const response = await fetch("/api/tradinggh-sso", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "tradinggh-sso" }),
         cache: "no-store",
       });
       const data = await response.json().catch(() => ({}));
@@ -32,24 +32,30 @@ export default function TradingWorkspacePage() {
         type: "WEALTHDASHBOARD_TRADINGGH_SSO",
         session: data,
       }, TRADINGGH_ORIGIN);
-      setSsoStatus("Connected to TradingGH as alphaggtrh@gmail.com.");
+      // Wait for TradingGH to verify the JWT and acknowledge it before showing
+      // the embedded account as connected.
     } catch (error) {
-      ssoStartedRef.current = false;
+      ssoRequestRef.current = false;
       setSsoStatus(error instanceof Error ? error.message : "TradingGH sign-in could not be completed.");
     }
   }, []);
 
   useEffect(() => {
-    const receiveReady = (event: MessageEvent) => {
+    const receiveMessage = (event: MessageEvent) => {
       if (
         event.origin !== TRADINGGH_ORIGIN ||
-        event.source !== frameRef.current?.contentWindow ||
-        event.data?.type !== "TRADINGGH_SSO_READY"
+        event.source !== frameRef.current?.contentWindow
       ) return;
-      void syncEmbeddedSession();
+
+      if (event.data?.type === "TRADINGGH_SSO_READY") {
+        void syncEmbeddedSession();
+      } else if (event.data?.type === "TRADINGGH_SSO_AUTHENTICATED") {
+        ssoRequestRef.current = false;
+        setSsoStatus("Connected to your TradingGH account.");
+      }
     };
-    window.addEventListener("message", receiveReady);
-    return () => window.removeEventListener("message", receiveReady);
+    window.addEventListener("message", receiveMessage);
+    return () => window.removeEventListener("message", receiveMessage);
   }, [syncEmbeddedSession]);
 
   return (
@@ -77,10 +83,7 @@ export default function TradingWorkspacePage() {
           ref={frameRef}
           title="TradingGH CFD trading journal"
           src={TRADINGGH_URL}
-          onLoad={() => {
-            setSsoStatus("TradingGH loaded. Establishing your shared account session…");
-            window.setTimeout(() => void syncEmbeddedSession(), 700);
-          }}
+          onLoad={() => setSsoStatus("TradingGH loaded. Waiting for secure account authorization…")}
           allow="clipboard-read; clipboard-write; fullscreen"
           referrerPolicy="strict-origin-when-cross-origin"
         />
