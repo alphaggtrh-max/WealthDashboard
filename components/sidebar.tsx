@@ -13,6 +13,7 @@ export default function Sidebar(){
  const [theme,setTheme]=useState<"dark"|"light">("dark");
  const [account,setAccount]=useState<Account|null>(null);
  const [sharedAppLogo,setSharedAppLogo]=useState<string|null>(null);
+ const [logoOpen,setLogoOpen]=useState(false);
  const [profileOpen,setProfileOpen]=useState(false);
  const [saving,setSaving]=useState(false);
  const [profileError,setProfileError]=useState("");
@@ -24,7 +25,9 @@ export default function Sidebar(){
   const loadSharedLogo=()=>fetch("/api/app-identity",{cache:"no-store"}).then(async r=>r.ok?r.json():null).then(data=>{if(!data)return;const logos=data.appLogos&&typeof data.appLogos==="object"?data.appLogos:{};const selected=data.activeAppLogoId&&logos[data.activeAppLogoId]?logos[data.activeAppLogoId]:data.appLogo;if(typeof selected==="string"&&selected)setSharedAppLogo(selected);}).catch(()=>{});
   void loadSharedLogo();
   const logoPoll=window.setInterval(()=>{void loadSharedLogo()},10000);
-  return ()=>window.clearInterval(logoPoll);
+  const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")setLogoOpen(false)};
+  window.addEventListener("keydown",onKeyDown);
+  return ()=>{window.clearInterval(logoPoll);window.removeEventListener("keydown",onKeyDown)};
  },[]);
  async function logout(){await fetch("/api/auth/logout",{method:"POST"});window.location.assign("/login");}
  function toggleTheme(){const next=theme==="dark"?"light":"dark";setTheme(next);document.documentElement.dataset.theme=next;localStorage.setItem("wealth-terminal-theme",next);}
@@ -43,7 +46,7 @@ export default function Sidebar(){
  }
  const initials=(account?.username||account?.email||"W").slice(0,1).toUpperCase();
  return <aside className="sidebar">
-  <Link href="/" className="brand"><span className="brand-mark">{sharedAppLogo?<img src={sharedAppLogo} alt="Shared app logo" style={{width:"100%",height:"100%",objectFit:"contain",padding:3}}/>:"W"}</span><span>WEALTH<span className="gold">TERMINAL</span><small>PERSONAL MARKET INTELLIGENCE</small></span></Link>
+  <div className="brand"><button type="button" className="brand-mark-button" onClick={()=>setLogoOpen(true)} aria-label="Enlarge app logo" title="Click to enlarge logo"><span className="brand-mark">{sharedAppLogo?<img src={sharedAppLogo} alt="" style={{width:"100%",height:"100%",objectFit:"contain",padding:3}}/>:"W"}</span></button><Link href="/" className="brand-name">WEALTH<span className="gold">TERMINAL</span><small>PERSONAL MARKET INTELLIGENCE</small></Link></div>
   <button type="button" className="wd-account-card" onClick={()=>setProfileOpen(true)} aria-label="Open shared account profile">
    {account?.avatarUrl?<img src={account.avatarUrl} alt="Profile" className="wd-account-avatar"/>:<span className="wd-account-avatar wd-account-initial">{initials}</span>}
    <span className="wd-account-copy"><b>{account?.username||"My account"}</b><small>{account?.email||"TradingGH account"}</small></span><span className="wd-account-open">↗</span>
@@ -55,6 +58,7 @@ export default function Sidebar(){
    <div className="connection-card"><div className="connection-title">DATA CONNECTIONS</div><div><i className="status-dot"/> EODHD / Finnhub</div><div><i className="status-dot"/> Trading 212 API</div><Link href="/settings">Manage connections →</Link></div>
    <button type="button" className="sidebar-logout" onClick={logout}>↪ Sign out</button><div className="sidebar-foot">WEALTH TERMINAL <span>v2.0</span></div>
   </div>
+  {logoOpen&&<div className="wd-logo-backdrop" role="presentation" onClick={()=>setLogoOpen(false)}><section className="wd-logo-preview" role="dialog" aria-modal="true" aria-label="Enlarged app logo" onClick={e=>e.stopPropagation()}><button className="wd-profile-close" type="button" onClick={()=>setLogoOpen(false)} aria-label="Close">×</button>{sharedAppLogo?<img src={sharedAppLogo} alt="Shared app logo enlarged"/>:<span className="wd-logo-fallback">W</span>}</section></div>}
   {profileOpen&&<div className="wd-profile-backdrop" role="presentation" onClick={()=>setProfileOpen(false)}>
    <section className="wd-profile-modal" role="dialog" aria-modal="true" aria-label="Shared account profile" onClick={e=>e.stopPropagation()}>
     <button className="wd-profile-close" type="button" onClick={()=>setProfileOpen(false)} aria-label="Close">×</button>
