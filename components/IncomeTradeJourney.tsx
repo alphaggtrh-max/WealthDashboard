@@ -24,7 +24,7 @@ export default function IncomeTradeJourney({entries,startMonth}:{entries:Journey
      await customElements.whenDefined("trade-journey");
     }
     if(cancelled||!host.current)return;
-    host.current.data={trades,asOf:today,startDate:/^\\d{4}-\\d{2}$/.test(startMonth)?startMonth+"-01":"0000-00-00"};
+    host.current.data={trades,asOf:today,startDate:/^\d{4}-\d{2}$/.test(startMonth)?startMonth+"-01":"0000-00-00"};
    }catch(error){console.error(error);}
   };
   void init();
