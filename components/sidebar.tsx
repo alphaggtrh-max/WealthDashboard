@@ -11,7 +11,8 @@ type Account={email:string;username:string;avatarUrl:string|null};
 export default function Sidebar(){
  const path=usePathname();
  const [theme,setTheme]=useState<"dark"|"light">("dark");
- const [account,setAccount]=useState<Account|null>(null);\n const [sharedAppLogo,setSharedAppLogo]=useState<string|null>(null);
+ const [account,setAccount]=useState<Account|null>(null);
+ const [sharedAppLogo,setSharedAppLogo]=useState<string|null>(null);
  const [profileOpen,setProfileOpen]=useState(false);
  const [saving,setSaving]=useState(false);
  const [profileError,setProfileError]=useState("");
@@ -19,7 +20,11 @@ export default function Sidebar(){
  useEffect(()=>{
   const saved=localStorage.getItem("wealth-terminal-theme"),next=saved==="light"?"light":"dark";
   setTheme(next);document.documentElement.dataset.theme=next;
-  fetch("/api/account/profile",{cache:"no-store"}).then(async r=>r.ok?r.json():null).then(data=>{if(data)setAccount({email:data.email||"",username:data.username||"",avatarUrl:data.avatarUrl||null})}).catch(()=>{});\n  const loadSharedLogo=()=>fetch("/api/app-identity",{cache:"no-store"}).then(async r=>r.ok?r.json():null).then(data=>{if(!data)return;const logos=data.appLogos&&typeof data.appLogos==="object"?data.appLogos:{};const selected=data.activeAppLogoId&&logos[data.activeAppLogoId]?logos[data.activeAppLogoId]:data.appLogo;if(typeof selected==="string"&&selected)setSharedAppLogo(selected);}).catch(()=>{});\n  void loadSharedLogo();\n  const logoPoll=window.setInterval(()=>{void loadSharedLogo()},10000);\n  return ()=>window.clearInterval(logoPoll);
+  fetch("/api/account/profile",{cache:"no-store"}).then(async r=>r.ok?r.json():null).then(data=>{if(data)setAccount({email:data.email||"",username:data.username||"",avatarUrl:data.avatarUrl||null})}).catch(()=>{});
+  const loadSharedLogo=()=>fetch("/api/app-identity",{cache:"no-store"}).then(async r=>r.ok?r.json():null).then(data=>{if(!data)return;const logos=data.appLogos&&typeof data.appLogos==="object"?data.appLogos:{};const selected=data.activeAppLogoId&&logos[data.activeAppLogoId]?logos[data.activeAppLogoId]:data.appLogo;if(typeof selected==="string"&&selected)setSharedAppLogo(selected);}).catch(()=>{});
+  void loadSharedLogo();
+  const logoPoll=window.setInterval(()=>{void loadSharedLogo()},10000);
+  return ()=>window.clearInterval(logoPoll);
  },[]);
  async function logout(){await fetch("/api/auth/logout",{method:"POST"});window.location.assign("/login");}
  function toggleTheme(){const next=theme==="dark"?"light":"dark";setTheme(next);document.documentElement.dataset.theme=next;localStorage.setItem("wealth-terminal-theme",next);}
