@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useMemo,useRef} from "react";
+import {createElement,useEffect,useMemo,useRef} from "react";
 
 type JourneyEntry={id:string;date:string;title:string;amount:number;type:"income"|"expense";category?:string;note?:string};
 type TradeJourneyElement=HTMLElement&{data?:{trades:Array<{date:string;asset:string;side:string;pnl:number;note:string}>};speed:number};
@@ -34,5 +34,5 @@ export default function IncomeTradeJourney({entries}:{entries:JourneyEntry[]}){
   const observer=new MutationObserver(apply);observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-tradinggh-theme"]});
   return()=>observer.disconnect();
  },[]);
- return <section className="card income-journey-card"><div className="card-heading"><div><h2>Cash-flow journey</h2><p>The same animated Trade Journey timeline, using income as gains and expenditure as losses.</p></div><span className="cashflow-baseline-tag">{trades.length} ENTRIES</span></div><trade-journey ref={host as any} autoplay loop speed="1" style={{display:"block","--tj-pos":"var(--app-profit-color, #00e5a0)","--tj-neg":"var(--app-loss-color, #ff6f89)"} as React.CSSProperties}/></section>;
+ return <section className="card income-journey-card"><div className="card-heading"><div><h2>Cash-flow journey</h2><p>The same animated Trade Journey timeline, using income as gains and expenditure as losses.</p></div><span className="cashflow-baseline-tag">{trades.length} ENTRIES</span></div>{createElement("trade-journey",{ref:host,autoplay:true,loop:true,speed:"1",style:{display:"block","--tj-pos":"var(--app-profit-color, #00e5a0)","--tj-neg":"var(--app-loss-color, #ff6f89)"} as React.CSSProperties})}</section>;
 }
