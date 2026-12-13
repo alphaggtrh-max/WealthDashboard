@@ -11,6 +11,8 @@ export async function POST(request: NextRequest) {
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body?.password === "string" ? body.password : "";
   if (!email || !password || email.length > 254 || password.length > 1024) return NextResponse.json({ error: "Enter your TradingGH email and password." }, { status: 400 });
+  const allowedEmail = (process.env.WEALTHDASHBOARD_ACCOUNT_EMAIL || "alphaggtrh@gmail.com").trim().toLowerCase();
+  if (email !== allowedEmail) return NextResponse.json({ error: "This WealthDashboard is linked to a different TradingGH account." }, { status: 403 });
 
   const base = (process.env.TRADINGGH_URL || "https://trading-bot-personal-ten.vercel.app").replace(/\/$/, "");
   let upstream: Response;
