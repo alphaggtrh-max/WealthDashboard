@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Please unlock WealthDashboard first." }, { status: 401 });
   }
 
-  const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal-ten.vercel.app").replace(/\/$/, "");
+  const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal.vercel.app").replace(/\/$/, "");
   try {
     const response = await fetch(tradingGhUrl + "/api/user-settings", {
       method: "GET",
