@@ -614,3 +614,138 @@ body{background-image:linear-gradient(rgba(86,184,245,.025) 1px,transparent 1px)
  :root[data-tradinggh-theme="retro"] .sidebar{background:linear-gradient(#e0e5e1,#adb8b1);border-bottom:2px solid #28332e}
 }
 
+
+
+
+/* Shared TradingGH modern appearance */
+:root[data-tradinggh-theme="modern"]{
+ color-scheme:dark;
+ --bg:#181b21;
+ --panel:#292e37;
+ --panel2:#303540;
+ --line:rgba(255,255,255,.085);
+ --text:#f5f6f7;
+ --muted:#a7abb4;
+ --gold:#00e5a0;
+ --green:#00e5a0;
+ --red:#ff6f89;
+ --accent:#00e5a0;
+ --accent-soft:rgba(0,229,160,.12);
+ font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+:root[data-tradinggh-theme="modern"] body{
+ background-color:#181b21;
+ background-image:radial-gradient(circle at 8% -10%,rgba(0,229,160,.12),transparent 30%),radial-gradient(circle at 92% 0%,rgba(167,139,250,.10),transparent 28%),linear-gradient(180deg,#181b21 0%,#20242c 100%);
+ color:#f5f6f7;
+}
+:root[data-tradinggh-theme="modern"] .sidebar{
+ background:rgba(27,30,37,.96);
+ border-color:rgba(255,255,255,.075);
+ box-shadow:4px 0 24px rgba(0,0,0,.14);
+}
+:root[data-tradinggh-theme="modern"] .brand,
+:root[data-tradinggh-theme="modern"] .page-header h1,
+:root[data-tradinggh-theme="modern"] .card-heading h2,
+:root[data-tradinggh-theme="modern"] .stat-value{color:#f5f6f7}
+:root[data-tradinggh-theme="modern"] .brand-mark{
+ border-color:rgba(0,229,160,.30);
+ color:#00e5a0;
+ background:rgba(0,229,160,.08);
+ box-shadow:0 0 22px rgba(0,229,160,.10);
+}
+:root[data-tradinggh-theme="modern"] .nav-link{color:#a7abb4;border-color:transparent}
+:root[data-tradinggh-theme="modern"] .nav-link:hover,
+:root[data-tradinggh-theme="modern"] .nav-link.active{
+ background:linear-gradient(90deg,rgba(0,229,160,.13),rgba(48,53,64,.55));
+ border-color:rgba(0,229,160,.14);
+ color:#f5f6f7;
+ box-shadow:inset 2px 0 #00e5a0;
+}
+:root[data-tradinggh-theme="modern"] .side-status,
+:root[data-tradinggh-theme="modern"] .brand small,
+:root[data-tradinggh-theme="modern"] .sidebar-foot,
+:root[data-tradinggh-theme="modern"] .eyebrow,
+:root[data-tradinggh-theme="modern"] .muted,
+:root[data-tradinggh-theme="modern"] .stat-top{color:#a7abb4}
+:root[data-tradinggh-theme="modern"] .stat-card,
+:root[data-tradinggh-theme="modern"] .card,
+:root[data-tradinggh-theme="modern"] .cashflow-month-heading,
+:root[data-tradinggh-theme="modern"] .cashflow-template-list>div,
+:root[data-tradinggh-theme="modern"] .trip-intro,
+:root[data-tradinggh-theme="modern"] .trip-notes,
+:root[data-tradinggh-theme="modern"] .trip-search-card,
+:root[data-tradinggh-theme="modern"] .trip-saved-item,
+:root[data-tradinggh-theme="modern"] .portfolio-holding-detail,
+:root[data-tradinggh-theme="modern"] .research-toolbar,
+:root[data-tradinggh-theme="modern"] .research-chart-card,
+:root[data-tradinggh-theme="modern"] .research-volume-card,
+:root[data-tradinggh-theme="modern"] .research-company-card{
+ background:linear-gradient(145deg,rgba(43,47,57,.97),rgba(34,38,47,.96))!important;
+ color:#f5f6f7!important;
+ border:1px solid rgba(255,255,255,.085)!important;
+ border-radius:18px!important;
+ box-shadow:0 18px 45px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+:root[data-tradinggh-theme="modern"] .stat-card:hover,
+:root[data-tradinggh-theme="modern"] .card:hover{border-color:rgba(255,255,255,.14)!important;box-shadow:0 22px 55px rgba(0,0,0,.24),0 0 0 1px rgba(0,229,160,.035)!important}
+:root[data-tradinggh-theme="modern"] .button,
+:root[data-tradinggh-theme="modern"] button.button,
+:root[data-tradinggh-theme="modern"] .site-login-card form button{
+ border:1px solid rgba(255,255,255,.12);
+ border-radius:10px;
+ background:#303640;
+ color:#f5f6f7;
+ box-shadow:0 6px 18px rgba(0,0,0,.14);
+}
+:root[data-tradinggh-theme="modern"] .button-primary,
+:root[data-tradinggh-theme="modern"] .site-login-card form button{
+ background:linear-gradient(135deg,#00e5a0,#00b985);
+ border-color:rgba(0,229,160,.55);
+ color:#101a18;
+ box-shadow:0 7px 22px rgba(0,229,160,.17);
+}
+:root[data-tradinggh-theme="modern"] .tabs{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07)}
+:root[data-tradinggh-theme="modern"] .tab{color:#a7abb4}
+:root[data-tradinggh-theme="modern"] .tab.selected{background:rgba(0,229,160,.15);color:#00e5a0}
+:root[data-tradinggh-theme="modern"] input,
+:root[data-tradinggh-theme="modern"] textarea,
+:root[data-tradinggh-theme="modern"] select,
+:root[data-tradinggh-theme="modern"] .research-controls input,
+:root[data-tradinggh-theme="modern"] .research-controls select,
+:root[data-tradinggh-theme="modern"] .research-symbol-field input,
+:root[data-tradinggh-theme="modern"] .month-picker select,
+:root[data-tradinggh-theme="modern"] .cashflow-form input,
+:root[data-tradinggh-theme="modern"] .cashflow-form select,
+:root[data-tradinggh-theme="modern"] .cashflow-budget-grid input,
+:root[data-tradinggh-theme="modern"] .trip-field input,
+:root[data-tradinggh-theme="modern"] .trip-field textarea{
+ background:rgba(255,255,255,.065)!important;
+ border:1px solid rgba(255,255,255,.12)!important;
+ border-radius:10px!important;
+ color:#f5f6f7!important;
+ box-shadow:none;
+}
+:root[data-tradinggh-theme="modern"] input::placeholder,
+:root[data-tradinggh-theme="modern"] textarea::placeholder{color:#858a95!important}
+:root[data-tradinggh-theme="modern"] th{color:#a4a9b3;border-color:rgba(255,255,255,.075)}
+:root[data-tradinggh-theme="modern"] td{color:#f5f6f7;border-color:rgba(255,255,255,.075)}
+:root[data-tradinggh-theme="modern"] .positive{color:#00e5a0}
+:root[data-tradinggh-theme="modern"] .negative{color:#ff6f89}
+:root[data-tradinggh-theme="modern"] .notice{background:rgba(245,180,55,.12);border-color:rgba(245,180,55,.30);color:#f2c56b}
+:root[data-tradinggh-theme="modern"] .error-notice{background:rgba(255,92,122,.12);border-color:rgba(255,92,122,.28);color:#ff6f89}
+:root[data-tradinggh-theme="modern"] .callout,
+:root[data-tradinggh-theme="modern"] .history-list div,
+:root[data-tradinggh-theme="modern"] .fund-cell,
+:root[data-tradinggh-theme="modern"] .company-fundamentals>div{
+ background:rgba(255,255,255,.055);
+ border:1px solid rgba(255,255,255,.085);
+ border-radius:12px;
+ color:#f5f6f7;
+}
+:root[data-tradinggh-theme="modern"] .news-card{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.085);color:#f5f6f7}
+:root[data-tradinggh-theme="modern"] .connection-card{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.085);color:#a7abb4}
+:root[data-tradinggh-theme="modern"] .site-login-card{background:linear-gradient(145deg,#303640,#252a33);border-color:rgba(255,255,255,.12);color:#f5f6f7}
+:root[data-tradinggh-theme="modern"] .site-login-card h1,
+:root[data-tradinggh-theme="modern"] .site-login-card>p,
+:root[data-tradinggh-theme="modern"] .site-login-card>small{color:#f5f6f7}
+
