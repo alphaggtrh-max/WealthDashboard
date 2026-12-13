@@ -749,3 +749,30 @@ body{background-image:linear-gradient(rgba(86,184,245,.025) 1px,transparent 1px)
 :root[data-tradinggh-theme="modern"] .site-login-card>p,
 :root[data-tradinggh-theme="modern"] .site-login-card>small{color:#f5f6f7}
 
+
+
+/* Shared TradingGH account profile */
+.wd-account-card{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:18px 12px 12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);text-align:left;cursor:pointer;min-width:0}
+.wd-account-card:hover{border-color:var(--accent)}
+.wd-account-avatar{width:38px;height:38px;flex:none;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+.wd-account-initial{display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:16px}
+.wd-account-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.wd-account-copy b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wd-account-copy small{font-size:9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wd-account-open{color:var(--muted);font-size:14px}
+.wd-profile-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(8px)}
+.wd-profile-modal{position:relative;width:min(420px,100%);display:flex;flex-direction:column;align-items:center;padding:34px 26px 26px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--text);box-shadow:0 28px 90px rgba(0,0,0,.45);text-align:center}
+.wd-profile-close{position:absolute;top:10px;right:13px;width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font-size:22px;cursor:pointer}
+.wd-profile-large-avatar{width:176px;height:176px;display:grid;place-items:center;overflow:hidden;border:2px solid var(--accent);border-radius:50%;background:var(--panel2);color:var(--accent);font-size:64px;font-weight:800;cursor:pointer;box-shadow:0 0 36px var(--accent-soft)}
+.wd-profile-large-avatar img{width:100%;height:100%;object-fit:cover}
+.wd-profile-modal h2{margin:18px 0 4px;font-size:20px}
+.wd-profile-modal p{margin:0 0 18px;color:var(--muted);font-size:12px}
+.wd-profile-upload{margin-bottom:14px}
+.wd-profile-modal>small{color:var(--muted);font-size:10px;line-height:1.6}
+.income-journey-card{margin:14px 0;overflow:hidden}
+.income-journey-card trade-journey{display:block;width:100%;height:430px;--tj-radius:12px;--tj-font:Inter,ui-sans-serif,system-ui,sans-serif}
+:root[data-tradinggh-theme="retro"] .wd-account-card,
+:root[data-tradinggh-theme="retro"] .wd-profile-modal{border:2px solid #28332e;border-radius:0;box-shadow:4px 4px 0 rgba(3,7,6,.72)}
+:root[data-tradinggh-theme="retro"] .wd-profile-large-avatar{border-radius:0;border:2px outset #e2e7e3;box-shadow:2px 2px 0 #39453f}
+:root[data-tradinggh-theme="retro"] .wd-profile-close{border-radius:0}
+@media(max-width:760px){.wd-account-card{margin-top:10px}.income-journey-card trade-journey{height:380px}}
