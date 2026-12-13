@@ -2,14 +2,15 @@
 import {createElement,useEffect,useMemo,useRef} from "react";
 
 type JourneyEntry={id:string;date:string;title:string;amount:number;type:"income"|"expense";category?:string;note?:string};
+function localToday(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=(type:string)=>parts.find(x=>x.type===type)?.value||"";return get("year")+"-"+get("month")+"-"+get("day");}
 type TradeJourneyElement=HTMLElement&{data?:{trades:Array<{date:string;asset:string;side:string;pnl:number;note:string}>};speed:number};
-export default function IncomeTradeJourney({entries}:{entries:JourneyEntry[]}){
+export default function IncomeTradeJourney({entries,startMonth}:{entries:JourneyEntry[];startMonth:string}){
  const host=useRef<TradeJourneyElement|null>(null);
- const trades=useMemo(()=>entries.filter(x=>x.date&&Number.isFinite(Number(x.amount))&&Number(x.amount)>0).map(x=>({
+ const trades=useMemo(()=>{const today=localToday(),start=/^\\d{4}-\\d{2}$/.test(startMonth)?startMonth+"-01":"0000-00-00";return entries.filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.date||"").slice(0,10))&&String(x.date).slice(0,10)>=start&&String(x.date).slice(0,10)<=today&&Number.isFinite(Number(x.amount))&&Number(x.amount)>0).map(x=>({
   date:String(x.date).slice(0,10),asset:String(x.title||x.category||"Cash flow").slice(0,64),
   side:x.type==="income"?"LONG":"SHORT",pnl:x.type==="income"?Number(x.amount):-Number(x.amount),
   note:x.note||x.category|| (x.type==="income"?"Income received":"Expenditure")
- })).sort((a,b)=>a.date.localeCompare(b.date)),[entries]);
+ })).sort((a,b)=>a.date.localeCompare(b.date))},[entries,startMonth]);
  useEffect(()=>{
   let cancelled=false;
   const init=async()=>{
