@@ -425,3 +425,192 @@ body{background-image:linear-gradient(rgba(86,184,245,.025) 1px,transparent 1px)
 .bonus-transactions tfoot th{padding-top:13px;border-top:1px solid var(--line);text-align:right}
 .bonus-transactions tfoot th:first-child{text-align:left}
 @media(max-width:650px){.bonus-summary{padding:18px}.bonus-month-list{grid-template-columns:1fr}}
+
+
+
+/* Shared TradingGH appearance: 80s/90s retro desktop theme */
+:root[data-tradinggh-theme="retro"]{
+ color-scheme:light;
+ --bg:#aeb8b1;
+ --panel:#dce2de;
+ --panel2:#cbd3cd;
+ --line:#526058;
+ --text:#07100d;
+ --muted:#304039;
+ --gold:#1738c7;
+ --green:#006b56;
+ --red:#a40036;
+ --accent:#1738c7;
+ --accent-soft:rgba(23,56,199,.12);
+ font-family:"Courier New","Lucida Console",monospace;
+}
+:root[data-tradinggh-theme="retro"] body{
+ background-color:var(--bg);
+ background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0,rgba(255,255,255,.16) 1px,transparent 1px,transparent 3px);
+ color:var(--text);
+ font-family:"Courier New","Lucida Console",monospace;
+}
+:root[data-tradinggh-theme="retro"] .app-shell,
+:root[data-tradinggh-theme="retro"] .main-content{background:transparent;color:var(--text)}
+:root[data-tradinggh-theme="retro"] .sidebar{
+ background:linear-gradient(#e0e5e1,#adb8b1);
+ color:var(--text);
+ border-right:2px solid #28332e;
+ box-shadow:3px 0 0 #030706,inset -1px 0 0 #f8faf8;
+}
+:root[data-tradinggh-theme="retro"] .brand,
+:root[data-tradinggh-theme="retro"] .brand small,
+:root[data-tradinggh-theme="retro"] .side-status,
+:root[data-tradinggh-theme="retro"] .nav-label,
+:root[data-tradinggh-theme="retro"] .sidebar-foot{color:var(--text)}
+:root[data-tradinggh-theme="retro"] .brand-mark{
+ border:2px outset #e2e7e3;
+ border-radius:0;
+ background:#b7c0ba;
+ color:var(--accent);
+ box-shadow:2px 2px 0 #39453f;
+}
+:root[data-tradinggh-theme="retro"] .nav-link{
+ color:#26332d;
+ border:1px solid transparent;
+ border-radius:0;
+}
+:root[data-tradinggh-theme="retro"] .nav-link:hover,
+:root[data-tradinggh-theme="retro"] .nav-link.active{
+ background:#1738c7;
+ color:#fff;
+ border:2px outset #e2e7e3;
+ box-shadow:2px 2px 0 #39453f;
+}
+:root[data-tradinggh-theme="retro"] .page-header{border-bottom:2px solid #526058}
+:root[data-tradinggh-theme="retro"] .page-header h1,
+:root[data-tradinggh-theme="retro"] .eyebrow,
+:root[data-tradinggh-theme="retro"] .muted{color:var(--text)}
+:root[data-tradinggh-theme="retro"] .stat-card,
+:root[data-tradinggh-theme="retro"] .card,
+:root[data-tradinggh-theme="retro"] .cashflow-month-heading,
+:root[data-tradinggh-theme="retro"] .cashflow-template-list>div,
+:root[data-tradinggh-theme="retro"] .trip-intro,
+:root[data-tradinggh-theme="retro"] .trip-notes,
+:root[data-tradinggh-theme="retro"] .trip-search-card,
+:root[data-tradinggh-theme="retro"] .trip-saved-item,
+:root[data-tradinggh-theme="retro"] .portfolio-holding-detail,
+:root[data-tradinggh-theme="retro"] .research-toolbar,
+:root[data-tradinggh-theme="retro"] .research-chart-card,
+:root[data-tradinggh-theme="retro"] .research-volume-card,
+:root[data-tradinggh-theme="retro"] .research-company-card{
+ background:var(--panel)!important;
+ color:var(--text)!important;
+ border:2px solid #28332e!important;
+ border-radius:0!important;
+ box-shadow:4px 4px 0 rgba(3,7,6,.72),inset 1px 1px 0 #f3f5f3!important;
+}
+:root[data-tradinggh-theme="retro"] .stat-top,
+:root[data-tradinggh-theme="retro"] .card-heading p,
+:root[data-tradinggh-theme="retro"] .table-foot,
+:root[data-tradinggh-theme="retro"] .card-footer,
+:root[data-tradinggh-theme="retro"] .trip-facts span,
+:root[data-tradinggh-theme="retro"] .trip-notes>span,
+:root[data-tradinggh-theme="retro"] .trip-disclaimer,
+:root[data-tradinggh-theme="retro"] .trip-footer-note,
+:root[data-tradinggh-theme="retro"] .cashflow-month-heading span,
+:root[data-tradinggh-theme="retro"] .cashflow-month-heading small,
+:root[data-tradinggh-theme="retro"] .cashflow-month-net span,
+:root[data-tradinggh-theme="retro"] .bonus-summary small,
+:root[data-tradinggh-theme="retro"] .bonus-summary-count span{color:#304039!important}
+:root[data-tradinggh-theme="retro"] .stat-value,
+:root[data-tradinggh-theme="retro"] .card-heading h2,
+:root[data-tradinggh-theme="retro"] .cashflow-month-heading h2,
+:root[data-tradinggh-theme="retro"] .trip-intro h2,
+:root[data-tradinggh-theme="retro"] .bonus-summary-count b{color:var(--text)}
+:root[data-tradinggh-theme="retro"] button,
+:root[data-tradinggh-theme="retro"] .button,
+:root[data-tradinggh-theme="retro"] .tab,
+:root[data-tradinggh-theme="retro"] .nav-link,
+:root[data-tradinggh-theme="retro"] .sidebar-logout{
+ border:2px outset #e2e7e3;
+ border-radius:0;
+ background:#b7c0ba;
+ color:var(--text);
+ box-shadow:2px 2px 0 #39453f;
+ font-family:inherit;
+}
+:root[data-tradinggh-theme="retro"] button:hover,
+:root[data-tradinggh-theme="retro"] .button:hover,
+:root[data-tradinggh-theme="retro"] .tab:hover{
+ background:#d1d8d3;
+ color:var(--text);
+ border-color:#39453f;
+}
+:root[data-tradinggh-theme="retro"] .button-primary{
+ background:#1738c7;
+ border-color:#07155f;
+ color:#fff;
+ box-shadow:2px 2px 0 #030706;
+}
+:root[data-tradinggh-theme="retro"] input,
+:root[data-tradinggh-theme="retro"] textarea,
+:root[data-tradinggh-theme="retro"] select,
+:root[data-tradinggh-theme="retro"] .research-controls input,
+:root[data-tradinggh-theme="retro"] .research-controls select,
+:root[data-tradinggh-theme="retro"] .research-symbol-field input,
+:root[data-tradinggh-theme="retro"] .month-picker select,
+:root[data-tradinggh-theme="retro"] .cashflow-form input,
+:root[data-tradinggh-theme="retro"] .cashflow-form select,
+:root[data-tradinggh-theme="retro"] .cashflow-budget-grid input,
+:root[data-tradinggh-theme="retro"] .trip-field input,
+:root[data-tradinggh-theme="retro"] .trip-field textarea{
+ background:#e5e9e6!important;
+ color:#07100d!important;
+ border:2px inset #7b8780!important;
+ border-radius:0!important;
+ box-shadow:inset 1px 1px 0 #6d7972!important;
+ font-family:inherit;
+}
+:root[data-tradinggh-theme="retro"] table,
+:root[data-tradinggh-theme="retro"] .table-scroll{background:#c5cec8;color:#07100d}
+:root[data-tradinggh-theme="retro"] th{
+ background:#69766f;
+ color:#fff;
+ border:1px solid #26312b;
+}
+:root[data-tradinggh-theme="retro"] td{
+ background:#c5cec8;
+ color:#07100d;
+ border:1px solid #69766f;
+}
+:root[data-tradinggh-theme="retro"] .tabs{background:#aeb8b1;border:1px inset #526058;border-radius:0}
+:root[data-tradinggh-theme="retro"] .tab.selected{background:#1738c7;color:#fff}
+:root[data-tradinggh-theme="retro"] .notice{background:#e5dfc5;border:2px solid #795f00;color:#4d3c00;border-radius:0}
+:root[data-tradinggh-theme="retro"] .error-notice{background:#f0d7dc;border-color:#a40036;color:#a40036}
+:root[data-tradinggh-theme="retro"] .site-login-wrap{background:var(--bg)}
+:root[data-tradinggh-theme="retro"] .site-login-card{
+ background:var(--panel);
+ color:var(--text);
+ border:2px solid #28332e;
+ border-radius:0;
+ box-shadow:5px 5px 0 #030706,inset 1px 1px 0 #fff;
+}
+:root[data-tradinggh-theme="retro"] .site-login-card h1,
+:root[data-tradinggh-theme="retro"] .site-login-eyebrow,
+:root[data-tradinggh-theme="retro"] .site-login-card>p,
+:root[data-tradinggh-theme="retro"] .site-login-card>small{color:var(--text)}
+:root[data-tradinggh-theme="retro"] .site-login-card form button{background:#1738c7;color:#fff;border:2px outset #e2e7e3;border-radius:0}
+:root[data-tradinggh-theme="retro"] .positive{color:#006b56}
+:root[data-tradinggh-theme="retro"] .negative{color:#a40036}
+:root[data-tradinggh-theme="retro"] .headline-list a,
+:root[data-tradinggh-theme="retro"] .news-card{color:var(--text);border-color:#526058}
+:root[data-tradinggh-theme="retro"] .news-card{background:#cbd3cd;border-radius:0}
+:root[data-tradinggh-theme="retro"] .callout,
+:root[data-tradinggh-theme="retro"] .history-list div,
+:root[data-tradinggh-theme="retro"] .fund-cell,
+:root[data-tradinggh-theme="retro"] .company-fundamentals>div{
+ background:#cbd3cd;border:1px solid #526058;border-radius:0;color:var(--text)
+}
+:root[data-tradinggh-theme="retro"] .connection-card{background:#cbd3cd;border-color:#526058;color:var(--text);border-radius:0}
+:root[data-tradinggh-theme="retro"] .site-login-error{color:#a40036}
+:root[data-tradinggh-theme="retro"] *{font-family:"Courier New","Lucida Console",monospace}
+@media(max-width:760px){
+ :root[data-tradinggh-theme="retro"] .sidebar{background:linear-gradient(#e0e5e1,#adb8b1);border-bottom:2px solid #28332e}
+}
+
