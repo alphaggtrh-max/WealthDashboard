@@ -21,7 +21,9 @@ export async function GET(request: NextRequest) {
       email: profile.email || "",
       username: profile.username || "",
       avatarUrl: profile.avatarUrl || null,
-      profitLossColors: settingsResponse.ok ? settings.profitLossColors || null : null,
+      profitLossColors: settingsResponse.ok && settings.canCustomize === true ? settings.profitLossColors || null : null,
+      colorSettingsAvailable: settingsResponse.ok && settings.canCustomize === true,
+      colorSettingsStatus: settingsResponse.status,
       visualTheme: settings.visualTheme === "retro" ? "retro" : "modern",
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch {
