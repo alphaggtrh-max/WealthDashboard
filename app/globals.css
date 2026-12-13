@@ -780,3 +780,8 @@ body{background-image:linear-gradient(rgba(86,184,245,.025) 1px,transparent 1px)
 
 :root[data-shared-profit-loss-colors="true"] .positive{color:var(--app-profit-color)!important}
 :root[data-shared-profit-loss-colors="true"] .negative{color:var(--app-loss-color)!important}
+
+/* WealthDashboard cash-flow and P/L values use the same account colours as TradingGH. */
+:root[data-shared-profit-loss-colors="true"]{--green:var(--app-profit-color);--red:var(--app-loss-color)}
+:root[data-shared-profit-loss-colors="true"] .positive{color:var(--app-profit-color)!important}
+:root[data-shared-profit-loss-colors="true"] .negative{color:var(--app-loss-color)!important}
