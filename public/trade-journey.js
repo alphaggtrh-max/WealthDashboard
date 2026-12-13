@@ -306,12 +306,12 @@
       // WealthDashboard supplies a strict historical window. Apply it again
       // inside the animation engine so future-dated cash-flow rows can never
       // influence the curve, including after a refresh or horizon change.
-      const asOf = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(raw?.asOf || '')) ? String(raw.asOf) : '';
-      const startDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(raw?.startDate || '')) ? String(raw.startDate) : '';
+      const asOf = /^\d{4}-\d{2}-\d{2}$/.test(String(raw?.asOf || '')) ? String(raw.asOf) : '';
+      const startDate = /^\d{4}-\d{2}-\d{2}$/.test(String(raw?.startDate || '')) ? String(raw.startDate) : '';
       const allTrades = asOf
         ? sourceTrades.filter(trade => {
             const date = String(trade.date || '').slice(0, 10);
-            return /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && date <= asOf && (!startDate || date >= startDate);
+            return /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= asOf && (!startDate || date >= startDate);
           })
         : sourceTrades;
       const latestDate = allTrades.reduce((latest, trade) => String(trade.date || '').slice(0, 10) > latest ? String(trade.date || '').slice(0, 10) : latest, '');
