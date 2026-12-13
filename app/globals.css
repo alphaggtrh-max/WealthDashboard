@@ -776,3 +776,7 @@ body{background-image:linear-gradient(rgba(86,184,245,.025) 1px,transparent 1px)
 :root[data-tradinggh-theme="retro"] .wd-profile-large-avatar{border-radius:0;border:2px outset #e2e7e3;box-shadow:2px 2px 0 #39453f}
 :root[data-tradinggh-theme="retro"] .wd-profile-close{border-radius:0}
 @media(max-width:760px){.wd-account-card{margin-top:10px}.income-journey-card trade-journey{height:380px}}
+
+
+:root[data-shared-profit-loss-colors="true"] .positive{color:var(--app-profit-color)!important}
+:root[data-shared-profit-loss-colors="true"] .negative{color:var(--app-loss-color)!important}
