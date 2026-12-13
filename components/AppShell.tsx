@@ -8,13 +8,18 @@ function applyProfitLossColors(value:any){
  const root=document.documentElement;
  const valid=(v:unknown)=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v)?v:null;
  const scope=value.scope==="app"||value.scope==="calendar"?value.scope:"all";
- const profit=valid(value.profit),loss=valid(value.loss),calendarProfit=valid(value.calendarProfit),calendarLoss=valid(value.calendarLoss);
- if(scope!=="calendar"&&profit)root.style.setProperty("--app-profit-color",profit);
- if(scope!=="calendar"&&loss)root.style.setProperty("--app-loss-color",loss);
- if(scope!=="app"&&calendarProfit)root.style.setProperty("--calendar-profit-color",calendarProfit);
- if(scope!=="app"&&calendarLoss)root.style.setProperty("--calendar-loss-color",calendarLoss);
+ const defaults={profit:"#22c55e",loss:"#ef4444",calendarProfit:"#22c55e",calendarLoss:"#ef4444"};
+ const profit=valid(value.profit)||defaults.profit,loss=valid(value.loss)||defaults.loss,calendarProfit=valid(value.calendarProfit)||defaults.calendarProfit,calendarLoss=valid(value.calendarLoss)||defaults.calendarLoss;
+ root.style.setProperty("--app-profit-color",scope==="calendar"?defaults.profit:profit);
+ root.style.setProperty("--app-loss-color",scope==="calendar"?defaults.loss:loss);
+ root.style.setProperty("--calendar-profit-color",scope==="app"?defaults.calendarProfit:calendarProfit);
+ root.style.setProperty("--calendar-loss-color",scope==="app"?defaults.calendarLoss:calendarLoss);
+ root.style.setProperty("--app-profit-text-color",profit);
+ root.style.setProperty("--app-loss-text-color",loss);
+ root.style.setProperty("--calendar-profit-text-color",calendarProfit);
+ root.style.setProperty("--calendar-loss-text-color",calendarLoss);
  root.dataset.profitLossColorScope=scope;
- if(scope==="calendar")delete root.dataset.sharedProfitLossColors;else root.dataset.sharedProfitLossColors="true";
+ root.dataset.sharedProfitLossColors="true";
 }
 export default function AppShell({children}:{children:React.ReactNode}){
  const pathname=usePathname();
@@ -29,7 +34,7 @@ export default function AppShell({children}:{children:React.ReactNode}){
     ]);
     if(cancelled)return;
     if(themeResponse.ok){const theme=await themeResponse.json();document.documentElement.dataset.tradingghTheme=theme.theme==="retro"?"retro":"modern";}
-    if(accountResponse.ok){const account=await accountResponse.json();if(!cancelled)applyProfitLossColors(account.profitLossColors);}
+    if(accountResponse.ok){const account=await accountResponse.json();if(!cancelled){if(account.colorSettingsAvailable)applyProfitLossColors(account.profitLossColors);else console.warn("TradingGH custom colours unavailable; settings status:",account.colorSettingsStatus);}}
    }catch(error){console.error("Shared TradingGH appearance sync failed",error);}
   };
   void syncAppearance();
