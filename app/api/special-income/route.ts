@@ -17,6 +17,12 @@ function authorized(request: NextRequest) {
 
 function json(value: unknown): Prisma.InputJsonValue { return value as Prisma.InputJsonValue; }
 
+function todayInBerlin() {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const part = (type: string) => parts.find((item) => item.type === type)?.value || "";
+  return part("year") + "-" + part("month") + "-" + part("day");
+}
+
 function asObject(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
@@ -64,13 +70,14 @@ function isImportableIncome(entry: ReturnType<typeof normalizeEntry>) {
 export async function GET(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
-    const [rows, saved, backup, ledgerRows, incomeRows, budgetIncomeRows] = await Promise.all([
+    const [rows, saved, backup, ledgerRows, incomeRows, budgetIncomeRows, cashflowSettings] = await Promise.all([
       prisma.legacyNotebookEntry.findMany({ orderBy: [{ entryDate: "asc" }, { id: "asc" }] }),
       prisma.legacyDatasetRecord.findUnique({ where: { dataset_sourceId: { dataset: "portfolio_tracker_state", sourceId: "main" } } }),
       prisma.appPreference.findUnique({ where: { key: "legacy_browser_data_v1" } }),
       prisma.ledgerEntry.findMany({ where: { type: { in: ["income", "Income", "bonus", "Bonus"] } }, orderBy: [{ entryDate: "asc" }, { id: "asc" }] }),
       prisma.incomeEntry.findMany({ orderBy: [{ month: "asc" }, { id: "asc" }] }),
       prisma.legacyBudgetIncome.findMany({ orderBy: [{ month: "asc" }, { id: "asc" }] }),
+      prisma.legacyDatasetRecord.findUnique({ where: { dataset_sourceId: { dataset: "cashflow_settings", sourceId: "default" } } }),
     ]);
 
     const savedData = asObject(saved?.data);
@@ -151,6 +158,14 @@ export async function GET(request: NextRequest) {
     });
     const uniqueEntries = [...new Map(overridden.filter(isImportableIncome).map((entry) => [entry.id, entry])).values()]
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+    const today = todayInBerlin();
+    const recordingStartMonth = String(asObject(cashflowSettings?.data).startMonth || "");
+    const recordingStartDate = /^\\d{4}-\\d{2}$/.test(recordingStartMonth)
+      ? recordingStartMonth + "-01"
+      : (uniqueEntries[0]?.date || today);
+    // Future-dated records remain in WealthDashboard, but are not exported as
+    // completed historical cash deposits until their date has actually passed.
+    const historicalEntries = uniqueEntries.filter((entry) => entry.date >= recordingStartDate && entry.date <= today);
 
     console.info("Special income export completed", {
       notebookRows: rows.length,
@@ -159,15 +174,18 @@ export async function GET(request: NextRequest) {
       ledgerRows: ledgerRows.length,
       incomeRows: incomeRows.length,
       legacyBudgetIncomeRows: budgetIncomeRows.length,
-      matchedEntries: uniqueEntries.length,
-      totalAmount: Math.round(uniqueEntries.reduce((sum, entry) => sum + entry.amount, 0) * 100) / 100,
+      matchedEntries: historicalEntries.length,
+      excludedFutureEntries: uniqueEntries.filter((entry) => entry.date > today).length,
+      recordingStartDate,
+      today,
+      totalAmount: Math.round(historicalEntries.reduce((sum, entry) => sum + entry.amount, 0) * 100) / 100,
     });
 
     return NextResponse.json({
       ok: true,
       authoritative: true,
-      entries: uniqueEntries,
-      count: uniqueEntries.length,
+      entries: historicalEntries,
+      count: historicalEntries.length,
       diagnostics: {
         notebookRows: rows.length,
         savedStateRows: savedEntries.length,
@@ -175,6 +193,9 @@ export async function GET(request: NextRequest) {
         ledgerRows: ledgerRows.length,
         incomeRows: incomeRows.length,
         legacyBudgetIncomeRows: budgetIncomeRows.length,
+        recordingStartDate,
+        throughDate: today,
+        excludedFutureEntries: uniqueEntries.length - historicalEntries.length,
       },
     }, {
       headers: { "Cache-Control": "no-store, max-age=0" },
