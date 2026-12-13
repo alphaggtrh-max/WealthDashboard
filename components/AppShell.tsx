@@ -14,7 +14,7 @@ function applyProfitLossColors(value:any){
  if(scope!=="app"&&calendarProfit)root.style.setProperty("--calendar-profit-color",calendarProfit);
  if(scope!=="app"&&calendarLoss)root.style.setProperty("--calendar-loss-color",calendarLoss);
  root.dataset.profitLossColorScope=scope;
- root.dataset.sharedProfitLossColors="true";
+ if(scope==="calendar")delete root.dataset.sharedProfitLossColors;else root.dataset.sharedProfitLossColors="true";
 }
 export default function AppShell({children}:{children:React.ReactNode}){
  const pathname=usePathname();
