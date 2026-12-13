@@ -21,7 +21,15 @@ function applyProfitLossColors(value:any){
  root.dataset.profitLossColorScope=scope;
  root.dataset.sharedProfitLossColors="true";
 }
-export default function AppShell({children}:{children:React.ReactNode}){
+
+function applySharedAppIcon(identity:any){
+ const library=identity?.appLogos&&typeof identity.appLogos==="object"?identity.appLogos:{};
+ const selected=identity?.activeAppLogoId&&library[identity.activeAppLogoId]?library[identity.activeAppLogoId]:identity?.appLogo;
+ if(typeof selected!=="string"||!selected)return;
+ const type=selected.includes("svg")?"image/svg+xml":selected.startsWith("data:image/png")?"image/png":"image/*";
+ document.querySelectorAll<HTMLLinkElement>('link[rel="icon"],link[rel="shortcut icon"],link[rel="apple-touch-icon"]').forEach(link=>{link.href=selected;link.type=type;});
+}
+\nexport default function AppShell({children}:{children:React.ReactNode}){
  const pathname=usePathname();
  useEffect(()=>{
   if(pathname==="/login")return;
