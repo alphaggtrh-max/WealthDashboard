@@ -12,15 +12,6 @@ const normalize=(value:string)=>{
  }
  return trimmed;
 };
- const trimmed=value.replace(/^\\uFEFF/,"").trim();
- const svgStart=trimmed.search(/<(?:\\?xml|svg)\\b/i);
- if(svgStart>=0&&/<svg\\b/i.test(trimmed.slice(svgStart))){
-  const markup=trimmed.slice(svgStart);
-  if(/<script\\b|<foreignObject\\b|\\son[a-z]+\\s*=|javascript:|<\\!ENTITY/i.test(markup))throw new Error("SVG contains active or external content. Please use a static SVG logo.");
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
- }
- return trimmed;
-};
 export default function AppIconSettings(){
  const fileRef=useRef<HTMLInputElement>(null);
  const [data,setData]=useState<Settings>({appName:"WEALTH TERMINAL",appLogo:null,appLogos:{},activeAppLogoId:null,passwordConfigured:false});
@@ -31,7 +22,7 @@ export default function AppIconSettings(){
  const load=async()=>{const r=await fetch("/api/workspace-settings",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Settings could not be loaded.");setData(d);setName(d.appName||"WEALTH TERMINAL");apply(d.appLogo)};
  useEffect(()=>{load().then(()=>setMessage("Settings are stored in your WealthDashboard database.")).catch(e=>setMessage(e.message))},[]);
  const save=async(patch:Record<string,unknown>,success="Saved to your WealthDashboard database.")=>{setBusy(true);setMessage("Saving…");try{const r=await fetch("/api/workspace-settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(patch)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Save failed.");setData(old=>({...old,...d,...patch}));if(typeof d.appLogo==="string")apply(d.appLogo);setMessage(success)}catch(e){setMessage(e instanceof Error?e.message:"Save failed.")}finally{setBusy(false)}};
- const addLogo=(raw:string)=>{let value:string;try{value=normalize(raw)}catch(e){setMessage(e instanceof Error?e.message:"Invalid SVG.");return}if(!/^(data:image\\/(?:png|jpeg|webp|gif|svg\\+xml);|https?:\\/\\/)/i.test(value)){setMessage("Choose PNG, JPG, WEBP, GIF or SVG, enter an image URL, or paste complete SVG markup.");return}if(value.length>400000){setMessage("Please use a logo smaller than 300 KB.");return}const id=makeId();const logos={...data.appLogos,[id]:value};void save({appLogos:logos,activeAppLogoId:id,appLogo:value})};
+ const addLogo=(raw:string)=>{let value:string;try{value=normalize(raw)}catch(e){setMessage(e instanceof Error?e.message:"Invalid SVG.");return}if(!value.startsWith("data:image/")&&!/^https?:\/\//i.test(value)){setMessage("Choose PNG, JPG, WEBP, GIF or SVG, enter an image URL, or paste complete SVG markup.");return}if(value.length>400000){setMessage("Please use a logo smaller than 300 KB.");return}const id=makeId();const logos={...data.appLogos,[id]:value};void save({appLogos:logos,activeAppLogoId:id,appLogo:value})};
  const upload=(file?:File)=>{if(!file)return;if(!file.type.startsWith("image/")&&!file.name.toLowerCase().endsWith(".svg")){setMessage("Please choose an image or SVG file.");return}if(file.size>300000){setMessage("Please use a file smaller than 300 KB.");return}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==="string")addLogo(reader.result)};reader.onerror=()=>setMessage("Could not read the file.");reader.readAsDataURL(file)};
  const changePassword=()=>{if(newPassword.length<10){setMessage("Use at least 10 characters for the new password.");return}if(newPassword!==confirmPassword){setMessage("The new passwords do not match.");return}void save({currentPassword,newPassword},"Password changed. Use the new password next time you sign in.");setCurrentPassword("");setNewPassword("");setConfirmPassword("")};
  return <article className="card">
