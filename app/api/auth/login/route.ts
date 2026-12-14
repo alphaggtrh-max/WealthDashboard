@@ -164,7 +164,7 @@ export async function POST(request: NextRequest) {
   // Exchange the valid WealthDashboard password session for a server-issued
   // TradingGH session. The shared secret never leaves this server; only the
   // resulting short-scope TradingGH bearer token is kept in an HTTP-only cookie.
-  const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal.vercel.app").replace(/\\/$/, "");
+  const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal.vercel.app").replace(/\/$/, "");
   const bridgeSecret = process.env.WEALTHDASHBOARD_CFD_SYNC_TOKEN || "";
   if (!bridgeSecret || bridgeSecret.length < 32) {
     return response({ error: "TradingGH single sign-on is not configured. Please contact the site owner." }, 503);
