@@ -63,10 +63,14 @@ export async function PUT(request: NextRequest) {
     if(entries.length>5000 || arr(budget.expenses).length>1000 || arr(budget.incomes).length>1000) {
       return NextResponse.json({error:"Zu viele Datensätze."},{status:400});
     }
+    // Entries can originate from different datasets (notebook, CFD imports,
+    // manual cashflow). Their original IDs are only unique inside their source.
+    // The endpoint replaces the full snapshot on every save, so use a unique
+    // storage key per row index and keep the original ID inside rawData.
     const notebookRows=entries.map((value,index)=>{
-      const row=obj(value), sourceId=str(row.id)??String(index), entryDate=date(row.date);
+      const row=obj(value), storageId="notebook:"+String(index), entryDate=date(row.date);
       return {
-        id:"notebook:"+sourceId, sourceId, source:str(row.source), sourceKey:str(row.sourceKey),
+        id:storageId, sourceId:storageId, source:str(row.source), sourceKey:str(row.sourceKey),
         type:str(row.type), entryDate, title:str(row.title), amount:num(row.amount),
         category:str(row.category), note:str(row.note), rawData:json(value),
       };
