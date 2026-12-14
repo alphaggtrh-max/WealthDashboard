@@ -3,6 +3,15 @@ import { useEffect, useRef, useState } from "react";
 type Settings={appName:string;appLogo:string|null;appLogos:Record<string,string>;activeAppLogoId:string|null;passwordConfigured:boolean};
 const makeId=()=>`logo-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`;
 const normalize=(value:string)=>{
+ const trimmed=value.replace(/^\uFEFF/,"").trim();
+ const svgStart=trimmed.search(/<(?:\?xml|svg)\b/i);
+ if(svgStart>=0&&/<svg\b/i.test(trimmed.slice(svgStart))){
+  const markup=trimmed.slice(svgStart);
+  if(/<script\b|<foreignObject\b|\son[a-z]+\s*=|javascript:|<\!ENTITY/i.test(markup))throw new Error("SVG contains active or external content. Please use a static SVG logo.");
+  return \`data:image/svg+xml;charset=utf-8,\${encodeURIComponent(markup)}\`;
+ }
+ return trimmed;
+};
  const trimmed=value.replace(/^\\uFEFF/,"").trim();
  const svgStart=trimmed.search(/<(?:\\?xml|svg)\\b/i);
  if(svgStart>=0&&/<svg\\b/i.test(trimmed.slice(svgStart))){
