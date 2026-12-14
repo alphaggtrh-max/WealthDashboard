@@ -23,7 +23,7 @@ export async function POST(request:NextRequest){
   const body=await request.json().catch(()=>null);
   if(!body||typeof body!=="object"||Array.isArray(body))return json({error:"Invalid settings."},400);
   const currentRaw=await read(BRAND_KEY);const current=currentRaw?JSON.parse(currentRaw):{};
-  const next={...current};
+  const next={appName:"WEALTH TERMINAL",appLogos:{},...current};
   for(const key of ["appName","appLogo","appLogos","activeAppLogoId","avatarUrl","username"]){if(Object.prototype.hasOwnProperty.call(body,key))next[key]=body[key]}
   if(typeof next.appName!=="string"||next.appName.length>80)return json({error:"App name is too long."},400);
   if(next.appLogo!==null&&next.appLogo!==undefined&&(typeof next.appLogo!=="string"||next.appLogo.length>400000))return json({error:"Logo must be an image or SVG under 300 KB."},400);
