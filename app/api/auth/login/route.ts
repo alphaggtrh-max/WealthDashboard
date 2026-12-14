@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -112,11 +112,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const password = process.env.SITE_PASSWORD;
   const secret = process.env.SITE_AUTH_SECRET;
-  if (!password || !secret) {
-    return response({ error: "Password protection is not configured. Add SITE_PASSWORD and SITE_AUTH_SECRET in Vercel." }, 503);
-  }
+  if (!secret) return response({ error: "Authentication is not configured. Add SITE_AUTH_SECRET in Vercel." }, 503);
 
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 4096) return response({ error: "Request is too large." }, 413);
@@ -149,11 +146,29 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const submitted = Buffer.from(submittedValue);
-  const expected = Buffer.from(password);
-  if (submitted.length !== expected.length || !timingSafeEqual(submitted, expected)) {
-    return response({ error: "Incorrect password." }, 401);
+  let storedPasswordHash = "";
+  try {
+    await getPrisma().$executeRawUnsafe('CREATE TABLE IF NOT EXISTS "AppPreference" ("key" TEXT PRIMARY KEY, "value" TEXT NOT NULL, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+    const rows = await getPrisma().$queryRawUnsafe<Array<{value:string}>>('SELECT "value" FROM "AppPreference" WHERE "key" = $1', "wealthdashboard:auth:password_hash");
+    storedPasswordHash = rows[0]?.value || "";
+  } catch {
+    return response({ error: "Password verification is temporarily unavailable." }, 503);
   }
+  let passwordValid = false;
+  if (storedPasswordHash) {
+    try {
+      const [salt, hex] = storedPasswordHash.split(":");
+      const actual = scryptSync(submittedValue, salt, 64);
+      const expected = Buffer.from(hex, "hex");
+      passwordValid = expected.length === actual.length && timingSafeEqual(actual, expected);
+    } catch { passwordValid = false; }
+  } else {
+    const configuredPassword = process.env.SITE_PASSWORD || "";
+    const submitted = Buffer.from(submittedValue);
+    const expected = Buffer.from(configuredPassword);
+    passwordValid = !!configuredPassword && submitted.length === expected.length && timingSafeEqual(submitted, expected);
+  }
+  if (!passwordValid) return response({ error: "Incorrect password." }, 401);
 
   try {
     await clearLoginAttempts(ip);
@@ -161,30 +176,25 @@ export async function POST(request: NextRequest) {
     // The lockout still expires automatically after 15 minutes.
   }
 
-  // Exchange the valid WealthDashboard password session for a server-issued
-  // TradingGH session. The shared secret never leaves this server; only the
-  // resulting short-scope TradingGH bearer token is kept in an HTTP-only cookie.
+  // TradingGH SSO is best-effort only. WealthDashboard must remain usable
+  // even when the separate TradingGH service is unavailable.
   const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal-alphaggtrh-8001s-projects.vercel.app").replace(/\/$/, "");
   const bridgeSecret = process.env.WEALTHDASHBOARD_CFD_SYNC_TOKEN || "";
-  if (!bridgeSecret || bridgeSecret.length < 32) {
-    return response({ error: "TradingGH single sign-on is not configured. Please contact the site owner." }, 503);
-  }
-  let tradingGhSession: string;
-  try {
-    const ssoResponse = await fetch(tradingGhUrl + "/api/sync?action=wealthdashboard-sso", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + bridgeSecret, Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(10000),
-    });
-    const ssoData = await ssoResponse.json().catch(() => ({}));
-    if (!ssoResponse.ok || typeof ssoData.token !== "string" || !ssoData.token) {
-      console.error("TradingGH SSO exchange failed:", ssoResponse.status);
-      return response({ error: "We couldn't connect your TradingGH account. Please try again shortly." }, 503);
+  let tradingGhSession = "";
+  if (bridgeSecret.length >= 32) {
+    try {
+      const ssoResponse = await fetch(tradingGhUrl + "/api/sync?action=wealthdashboard-sso", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + bridgeSecret, Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(6000),
+      });
+      const ssoData = await ssoResponse.json().catch(() => ({}));
+      if (ssoResponse.ok && typeof ssoData.token === "string") tradingGhSession = ssoData.token;
+      else console.warn("TradingGH SSO unavailable; continuing with WealthDashboard-only session:", ssoResponse.status);
+    } catch (error) {
+      console.warn("TradingGH SSO unavailable; continuing with WealthDashboard-only session.");
     }
-    tradingGhSession = ssoData.token;
-  } catch {
-    return response({ error: "TradingGH is temporarily unavailable. Please try again shortly." }, 503);
   }
 
   const issued = Math.floor(Date.now() / 1000).toString();
@@ -197,13 +207,9 @@ export async function POST(request: NextRequest) {
     path: "/",
     maxAge: COOKIE_MAX_AGE
   });
-  // This cookie is scoped to WealthDashboard and is only forwarded server-side.
-  result.cookies.set("tradinggh_session", tradingGhSession, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: COOKIE_MAX_AGE
+  if (tradingGhSession) result.cookies.set("tradinggh_session", tradingGhSession, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production",
+    sameSite: "lax", path: "/", maxAge: COOKIE_MAX_AGE
   });
   return result;
 }
