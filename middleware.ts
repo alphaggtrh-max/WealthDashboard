@@ -19,7 +19,7 @@ export async function middleware(request: NextRequest) {
   const secret=process.env.SITE_AUTH_SECRET;
   if(!secret){const url=request.nextUrl.clone();url.pathname="/login";url.searchParams.set("setup","1");return NextResponse.redirect(url);}
   const token=request.cookies.get(COOKIE)?.value||"";
-  if(await validToken(token,secret)&&request.cookies.get("tradinggh_session")?.value)return NextResponse.next();
+  if(await validToken(token,secret))return NextResponse.next();
   const url=request.nextUrl.clone();url.pathname="/login";url.searchParams.set("next",pathname+request.nextUrl.search);return NextResponse.redirect(url);
 }
 export const config={matcher:["/((?!_next/static|_next/image).*)"]};
