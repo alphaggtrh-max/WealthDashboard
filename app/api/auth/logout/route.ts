@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   const tradingGhToken = request.cookies.get("tradinggh_session")?.value;
   if (tradingGhToken) {
-    const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal.vercel.app").replace(/\/$/, "");
+    const tradingGhUrl = (process.env.TRADINGGH_URL || "https://trading-bot-personal-alphaggtrh-8001s-projects.vercel.app").replace(/\/$/, "");
     try {
       await fetch(tradingGhUrl + "/api/auth/update-profile?action=logout", {
         method: "POST",
