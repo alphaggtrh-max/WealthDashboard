@@ -1,54 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
-const tradingGhUrl = () => (process.env.TRADINGGH_URL || "https://trading-bot-personal-alphaggtrh-8001s-projects.vercel.app").replace(/\/$/, "");
-
-export async function GET(request: NextRequest) {
-  const token = request.cookies.get("tradinggh_session")?.value;
-  if (!token) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
-  try {
-    const headers = { Authorization: "Bearer " + token };
-    const [profileResponse, settingsResponse] = await Promise.all([
-      fetch(tradingGhUrl() + "/api/sync?profile=1", { headers, cache: "no-store", signal: AbortSignal.timeout(10000) }),
-      fetch(tradingGhUrl() + "/api/user-settings", { headers, cache: "no-store", signal: AbortSignal.timeout(10000) }),
-    ]);
-    const profile = await profileResponse.json().catch(() => ({}));
-    const settings = await settingsResponse.json().catch(() => ({}));
-    if (!profileResponse.ok) return NextResponse.json({ error: profile.error || "TradingGH session expired." }, { status: 401 });
-    return NextResponse.json({
-      email: profile.email || "",
-      username: profile.username || "",
-      avatarUrl: profile.avatarUrl || null,
-      profitLossColors: settingsResponse.ok && settings.canCustomize === true ? settings.profitLossColors || null : null,
-      colorSettingsAvailable: settingsResponse.ok && settings.canCustomize === true,
-      colorSettingsStatus: settingsResponse.status,
-      visualTheme: settings.visualTheme === "retro" ? "retro" : "modern",
-    }, { headers: { "Cache-Control": "no-store, max-age=0" } });
-  } catch {
-    return NextResponse.json({ error: "TradingGH account could not be reached." }, { status: 502 });
-  }
-}
-
-export async function POST(request: NextRequest) {
-  const token = request.cookies.get("tradinggh_session")?.value;
-  if (!token) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
-  const body = await request.json().catch(() => ({}));
-  const username = typeof body.username === "string" ? body.username : undefined;
-  const avatarUrl = body.avatarUrl === null || typeof body.avatarUrl === "string" ? body.avatarUrl : undefined;
-  if (username === undefined && avatarUrl === undefined) return NextResponse.json({ error: "No profile changes supplied." }, { status: 400 });
-  try {
-    const response = await fetch(tradingGhUrl() + "/api/auth/update-profile", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      body: JSON.stringify({ ...(username !== undefined ? { username } : {}), ...(avatarUrl !== undefined ? { avatarUrl } : {}) }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(10000),
-    });
-    const data = await response.json().catch(() => ({}));
-    return NextResponse.json(data, { status: response.status, headers: { "Cache-Control": "no-store" } });
-  } catch {
-    return NextResponse.json({ error: "TradingGH profile could not be updated." }, { status: 502 });
-  }
-}
+import { PrismaClient } from "@prisma/client";
+export const runtime="nodejs";
+export const dynamic="force-dynamic";
+const prisma=new PrismaClient();
+const KEY="wealthdashboard:workspace:identity";
+async function read(){await prisma.$executeRawUnsafe('CREATE TABLE IF NOT EXISTS "AppPreference" ("key" TEXT PRIMARY KEY, "value" TEXT NOT NULL, "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP)');const rows=await prisma.$queryRawUnsafe<Array<{value:string}>>('SELECT "value" FROM "AppPreference" WHERE "key"=$1',KEY);return rows[0]?.value?JSON.parse(rows[0].value):{};}
+async function write(value:any){await prisma.$executeRawUnsafe('INSERT INTO "AppPreference" ("key","value","updatedAt") VALUES ($1,$2,NOW()) ON CONFLICT ("key") DO UPDATE SET "value"=EXCLUDED."value","updatedAt"=NOW()',KEY,JSON.stringify(value));}
+export async function GET(){try{const x=await read();return NextResponse.json({email:process.env.WEALTHDASHBOARD_ACCOUNT_EMAIL||"Local workspace",username:x.username||"My account",avatarUrl:x.avatarUrl||null},{headers:{"Cache-Control":"no-store"}})}catch{return NextResponse.json({error:"Profile unavailable."},{status:500})}}
+export async function POST(request:NextRequest){try{const body=await request.json();const x=await read();if(body.username!==undefined){if(typeof body.username!=="string"||body.username.length>80)return NextResponse.json({error:"Invalid display name."},{status:400});x.username=body.username.trim()}if(body.avatarUrl!==undefined){if(body.avatarUrl!==null&&(typeof body.avatarUrl!=="string"||!body.avatarUrl.startsWith("data:image/")||body.avatarUrl.length>400000))return NextResponse.json({error:"Choose an image under 300 KB."},{status:400});x.avatarUrl=body.avatarUrl}await write(x);return NextResponse.json({username:x.username||"My account",avatarUrl:x.avatarUrl||null},{headers:{"Cache-Control":"no-store"}})}catch{return NextResponse.json({error:"Profile could not be saved."},{status:500})}}
