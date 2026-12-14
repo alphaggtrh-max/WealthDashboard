@@ -8,7 +8,7 @@ const normalize=(value:string)=>{
  if(svgStart>=0&&/<svg\b/i.test(trimmed.slice(svgStart))){
   const markup=trimmed.slice(svgStart);
   if(/<script\b|<foreignObject\b|\son[a-z]+\s*=|javascript:|<\!ENTITY/i.test(markup))throw new Error("SVG contains active or external content. Please use a static SVG logo.");
-  return \`data:image/svg+xml;charset=utf-8,\${encodeURIComponent(markup)}\`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
  }
  return trimmed;
 };
