@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const tradingGhUrl = () => (process.env.TRADINGGH_URL || "https://trading-bot-personal.vercel.app").replace(/\/$/, "");
+const tradingGhUrl = () => (process.env.TRADINGGH_URL || "https://trading-bot-personal-alphaggtrh-8001s-projects.vercel.app").replace(/\/$/, "");
 
 export async function GET(request: NextRequest) {
   try {
