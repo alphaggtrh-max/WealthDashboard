@@ -36,7 +36,7 @@ export async function GET() {
       prisma.legacyPortfolioAsset.findMany({ orderBy: { name: "asc" } }),
       prisma.legacyPortfolioSnapshot.findMany({ orderBy: { snapshotAt: "asc" } }),
       prisma.legacySavingsPlan.findMany({ orderBy: { name: "asc" } }),
-      prisma.legacyDatasetRecord.findMany({ where: { dataset: { in: ["portfolio_deposits", "portfolio_transfers", "portfolio_cash_adjustments", "portfolio_cash_basis_adjustments", "csv_import_history", "cashflow_settings"] } }, orderBy: [{ dataset: "asc" }, { sourceId: "asc" }] }),
+      prisma.legacyDatasetRecord.findMany({ where: { dataset: { in: ["portfolio_deposits", "portfolio_transfers", "portfolio_cash_adjustments", "portfolio_cash_basis_adjustments", "csv_import_history", "cashflow_settings", "trading212_performance"] } }, orderBy: [{ dataset: "asc" }, { sourceId: "asc" }] }),
       prisma.legacyTrading212Snapshot.findUnique({ where: { id: "latest" }, include: { positions: true } }),
       prisma.legacyPortfolioHistory.findMany({ orderBy: { snapshotAt: "asc" } }),
       prisma.legacyPortfolioValue.findUnique({ where: { id: "latest" } }),
@@ -64,8 +64,18 @@ export async function GET() {
       ...history.map((item) => ({ date: item.snapshotAt.toISOString().slice(0, 10), value: item.value })),
       ...snapshots.map((item) => ({ date: item.snapshotAt.toISOString().slice(0, 10), value: Object.values(object(item.values)).reduce<number>((sum, v) => sum + (Number(v) || 0), 0) })),
     ];
-    const byDate = new Map<string, { date: string; value: number }>();
+    const byDate = new Map<string, { date: string; value: number; profitLoss?: number; invested?: number }>();
     historyRows.forEach((point) => byDate.set(point.date, point));
+    extra.filter((row) => row.dataset === "trading212_performance").forEach((row) => {
+      const performance = object(row.data);
+      const point = byDate.get(row.sourceId);
+      if (point) {
+        const profitLoss = numberOrNull(performance.profitLoss);
+        const invested = numberOrNull(performance.invested);
+        if (profitLoss !== null) point.profitLoss = profitLoss;
+        if (invested !== null) point.invested = invested;
+      }
+    });
     const selectedPositions = livePositions.length ? livePositions : legacyPositions.filter((p) => p.currentValue > 0);
     const total = t212?.totalValue ?? portfolioValue?.value ?? selectedPositions.reduce((sum, p) => sum + p.currentValue, 0);
     return NextResponse.json({
@@ -125,6 +135,28 @@ export async function POST(request: NextRequest) {
         update: { value: totalValue, capturedAt, currency, rawData: json({ value: totalValue, capturedAt: capturedAt.toISOString(), currency }), importedAt: new Date() },
       });
       const day = capturedAt.toISOString().slice(0, 10);
+      const hasBrokerPerformance = rows.length > 0 && positions.every((position) => numberOrNull(position.unrealizedProfitLoss) !== null);
+      const brokerProfitLoss = hasBrokerPerformance
+        ? positions.reduce((sum, position) => sum + (numberOrNull(position.unrealizedProfitLoss) ?? 0), 0)
+        : null;
+      const brokerInvested = hasBrokerPerformance
+        ? positions.reduce((sum, position) => sum + (numberOrNull(position.totalCost) ?? 0), 0)
+        : null;
+      if (brokerProfitLoss !== null && brokerInvested !== null) {
+        await tx.legacyDatasetRecord.upsert({
+          where: { dataset_sourceId: { dataset: "trading212_performance", sourceId: day } },
+          create: {
+            id: "trading212-performance:" + day,
+            dataset: "trading212_performance",
+            sourceId: day,
+            data: json({ profitLoss: brokerProfitLoss, invested: brokerInvested, capturedAt: capturedAt.toISOString(), currency }),
+          },
+          update: {
+            data: json({ profitLoss: brokerProfitLoss, invested: brokerInvested, capturedAt: capturedAt.toISOString(), currency }),
+            importedAt: new Date(),
+          },
+        });
+      }
       await tx.legacyPortfolioHistory.upsert({
         where: { sourceId: "trading212:" + day },
         create: { id: "trading212-history:" + day, sourceId: "trading212:" + day, snapshotAt: new Date(day + "T12:00:00.000Z"), value: totalValue },
