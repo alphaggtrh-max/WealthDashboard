@@ -46,7 +46,7 @@ export async function PUT(request: NextRequest) {
     const sourceId = sourceKey.slice("tradinggh-cfd:".length).trim().slice(0, 180);
     const datePart = typeof body.date === "string" ? body.date.slice(0, 10) : "";
     const amount = Number(body.amount);
-    if (!sourceId || !/^\\d{4}-\\d{2}-\\d{2}$/.test(datePart) || !Number.isFinite(amount)) {
+    if (!sourceId || !/^\d{4}-\d{2}-\d{2}$/.test(datePart) || !Number.isFinite(amount)) {
       return NextResponse.json({ error: "Invalid CFD transaction" }, { status: 400 });
     }
     const row = {
