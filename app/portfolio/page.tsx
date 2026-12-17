@@ -4,7 +4,7 @@ type Position={ticker:string;name:string;quantity:number;currentPrice:number;cur
 type Point={date:string;value:number};
 const eur=(n:number)=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n);
 function TrendChart({points}:{points:Point[]}){
- const ranges=[{label:"1M",days:30},{label:"3M",days:90},{label:"6M",days:180},{label:"1Y",days:365},{label:"3Y",days:1095},{label:"5Y",days:1825},{label:"ALL",days:0}];
+ const ranges=[{label:"1D",days:1},{label:"1W",days:7},{label:"1M",days:30},{label:"3M",days:90},{label:"6M",days:180},{label:"1Y",days:365},{label:"3Y",days:1095},{label:"5Y",days:1825},{label:"ALL",days:0}];
  const [range,setRange]=useState("ALL");
  const [hoverIndex,setHoverIndex]=useState<number|null>(null);
  const [pinnedIndex,setPinnedIndex]=useState<number|null>(null);
