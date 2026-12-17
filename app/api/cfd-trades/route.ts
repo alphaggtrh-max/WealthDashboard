@@ -45,7 +45,11 @@ export async function POST(request: NextRequest) {
     if (!id) return NextResponse.json({ error: "Missing transaction ID" }, { status: 400 });
     const sourceId = id;
     if (body.action === "delete") {
-      await prisma.legacyDatasetRecord.deleteMany({ where: { dataset: "tradinggh_cfd_trade", sourceId } });
+      await prisma.$transaction([
+        prisma.legacyDatasetRecord.deleteMany({ where: { dataset: "tradinggh_cfd_trade", sourceId } }),
+        // Remove stale copies created by older cashflow snapshots as well.
+        prisma.legacyNotebookEntry.deleteMany({ where: { sourceKey: "tradinggh-cfd:" + sourceId } }),
+      ]);
       return NextResponse.json({ ok: true, id, deleted: true }, { headers: { "Cache-Control": "no-store" } });
     }
     const datePart = typeof body.date === "string" ? body.date.slice(0, 10) : "";
