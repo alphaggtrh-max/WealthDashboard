@@ -43,9 +43,24 @@ export async function GET() {
     const notebookEntries = entries
       .map((x) => x.rawData)
       .filter((value) => !String(obj(value).sourceKey ?? "").startsWith("tradinggh-cfd:"));
+    const seenReadKeys = new Set<string>();
+    const cashflowEntries = [...notebookEntries, ...cfdEntries].filter((value,index) => {
+      const row = obj(value);
+      const sourceKey = str(row.sourceKey);
+      const id = str(row.id);
+      const source = str(row.source) ?? "manual";
+      const identity = sourceKey
+        ? "sourceKey:" + sourceKey
+        : id
+          ? "source:" + source + ":" + id
+          : "row:" + String(index);
+      if (seenReadKeys.has(identity)) return false;
+      seenReadKeys.add(identity);
+      return true;
+    });
     return NextResponse.json({
       ok: true,
-      entries: [...notebookEntries, ...cfdEntries],
+      entries: cashflowEntries,
       budget,
       startMonth: str(settingsData.startMonth),
       skippedBaselines: arr(settingsData.skippedBaselines).map(String),
