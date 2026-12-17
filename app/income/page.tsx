@@ -88,7 +88,7 @@ export default function Income(){
  function remove(x:Entry){
   const targetIndex=rows.indexOf(x);
   if(targetIndex<0)return;
-  if(x.sourceKey)setSkippedBaselines(previous=>previous.includes(x.sourceKey!)?previous:[...previous,x.sourceKey!]);
+  if(x.source==="budget"&&x.sourceKey)setSkippedBaselines(previous=>previous.includes(x.sourceKey!)?previous:[...previous,x.sourceKey!]);
   persistRows(rows.filter((_,index)=>index!==targetIndex));
   if(editTarget===x)resetForm();
  }
