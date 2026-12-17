@@ -37,15 +37,19 @@ export async function GET() {
     // TradingGH CFD rows have their own authoritative dataset. Older saves
     // also copied those rows into legacyNotebookEntry, so filter those copies
     // out and expose each CFD transaction only once from its source dataset.
-    const notebookEntries = entries
-      .map((x) => x.rawData)
-      .filter((value) => {
-        const row = obj(value);
-        return !String(row.sourceKey ?? "").startsWith("tradinggh-cfd:");
-      });
     const cfdEntries = extras
       .filter((x) => x.dataset === "tradinggh_cfd_trade")
       .map((x) => x.data);
+    const cfdSourceKeys = new Set(cfdEntries.map((value) => String(obj(value).sourceKey ?? "")).filter(Boolean));
+    const notebookEntries = entries
+      .map((x) => x.rawData)
+      .filter((value) => {
+        const sourceKey = String(obj(value).sourceKey ?? "");
+        // Hide old notebook copies only when their canonical CFD source record
+        // still exists. If an old row is the only remaining copy, retain it so
+        // the next save can migrate it into the canonical CFD dataset.
+        return !sourceKey.startsWith("tradinggh-cfd:") || !cfdSourceKeys.has(sourceKey);
+      });
     return NextResponse.json({
       ok: true,
       entries: [...notebookEntries, ...cfdEntries],
