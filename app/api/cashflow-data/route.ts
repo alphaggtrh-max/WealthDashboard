@@ -40,16 +40,9 @@ export async function GET() {
     const cfdEntries = extras
       .filter((x) => x.dataset === "tradinggh_cfd_trade")
       .map((x) => x.data);
-    const cfdSourceKeys = new Set(cfdEntries.map((value) => String(obj(value).sourceKey ?? "")).filter(Boolean));
     const notebookEntries = entries
       .map((x) => x.rawData)
-      .filter((value) => {
-        const sourceKey = String(obj(value).sourceKey ?? "");
-        // Hide old notebook copies only when their canonical CFD source record
-        // still exists. If an old row is the only remaining copy, retain it so
-        // the next save can migrate it into the canonical CFD dataset.
-        return !sourceKey.startsWith("tradinggh-cfd:") || !cfdSourceKeys.has(sourceKey);
-      });
+      .filter((value) => !String(obj(value).sourceKey ?? "").startsWith("tradinggh-cfd:"));
     return NextResponse.json({
       ok: true,
       entries: [...notebookEntries, ...cfdEntries],
