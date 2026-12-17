@@ -35,6 +35,64 @@ function json(value: unknown): Prisma.InputJsonValue {
   return value as Prisma.InputJsonValue;
 }
 
+export async function PUT(request: NextRequest) {
+  if (!hasValidSiteSession(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const body = await request.json() as Record<string, unknown>;
+    const sourceKey = typeof body.sourceKey === "string" ? body.sourceKey : "";
+    if (!sourceKey.startsWith("tradinggh-cfd:")) {
+      return NextResponse.json({ error: "Invalid CFD source key" }, { status: 400 });
+    }
+    const sourceId = sourceKey.slice("tradinggh-cfd:".length).trim().slice(0, 180);
+    const datePart = typeof body.date === "string" ? body.date.slice(0, 10) : "";
+    const amount = Number(body.amount);
+    if (!sourceId || !/^\\d{4}-\\d{2}-\\d{2}$/.test(datePart) || !Number.isFinite(amount)) {
+      return NextResponse.json({ error: "Invalid CFD transaction" }, { status: 400 });
+    }
+    const row = {
+      id: "tradinggh-cfd-" + sourceId,
+      source: "tradinggh",
+      sourceKey: "tradinggh-cfd:" + sourceId,
+      type: "income",
+      date: datePart,
+      title: typeof body.title === "string" ? body.title.slice(0, 160) : "CFD trade",
+      amount: Math.round(amount * 100) / 100,
+      category: "CFD trade",
+      note: typeof body.note === "string" ? body.note.slice(0, 1000) : "",
+    };
+    await prisma.legacyDatasetRecord.upsert({
+      where: { dataset_sourceId: { dataset: "tradinggh_cfd_trade", sourceId } },
+      create: { id: "tradinggh-cfd-trade:" + sourceId, dataset: "tradinggh_cfd_trade", sourceId, data: json(row) },
+      update: { data: json(row), importedAt: new Date() },
+    });
+    return NextResponse.json({ ok: true, entry: row }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("Cashflow CFD update failed:", error instanceof Error ? error.message : "unknown error");
+    return NextResponse.json({ error: "CFD trade could not be updated" }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  if (!hasValidSiteSession(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const body = await request.json() as Record<string, unknown>;
+    const sourceKey = typeof body.sourceKey === "string" ? body.sourceKey : "";
+    if (!sourceKey.startsWith("tradinggh-cfd:")) {
+      return NextResponse.json({ error: "Invalid CFD source key" }, { status: 400 });
+    }
+    const sourceId = sourceKey.slice("tradinggh-cfd:".length).trim().slice(0, 180);
+    if (!sourceId) return NextResponse.json({ error: "Missing CFD transaction ID" }, { status: 400 });
+    await prisma.$transaction([
+      prisma.legacyDatasetRecord.deleteMany({ where: { dataset: "tradinggh_cfd_trade", sourceId } }),
+      prisma.legacyNotebookEntry.deleteMany({ where: { sourceKey: "tradinggh-cfd:" + sourceId } }),
+    ]);
+    return NextResponse.json({ ok: true, sourceId, deleted: true }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("Cashflow CFD deletion failed:", error instanceof Error ? error.message : "unknown error");
+    return NextResponse.json({ error: "CFD trade could not be deleted" }, { status: 500 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const length = Number(request.headers.get("content-length") || 0);
