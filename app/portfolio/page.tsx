@@ -18,6 +18,13 @@ function TrendChart({points}:{points:Point[]}){
  },[points,range]);
  const activeIndex=pinnedIndex??hoverIndex;
  const active=activeIndex===null?null:visible[activeIndex]??null;
+ const periodStart=visible[0]??null;
+ const periodEnd=visible[visible.length-1]??null;
+ const periodChange=periodStart&&periodEnd&&visible.length>1?periodEnd.value-periodStart.value:null;
+ const periodPercent=periodChange!==null&&periodStart&&periodStart.value!==0?periodChange/periodStart.value*100:null;
+ const periodColor=periodChange===null?"var(--muted)":periodChange>=0?"#35c98a":"#ff6878";
+ const signedEur=periodChange===null?"—":(periodChange>0?"+":"")+eur(periodChange);
+ const signedPercent=periodPercent===null?"—":(periodPercent>0?"+":"")+periodPercent.toFixed(2)+"%";
  if(!points.length)return <div className="portfolio-chart-empty">A portfolio history chart will appear after your first saved snapshot.</div>;
  const values=visible.map(p=>p.value),min=Math.min(...values),max=Math.max(...values),span=Math.max(1,max-min),w=900,h=250,pad=30;
  const xy=visible.map((p,i)=>[pad+(visible.length===1?0:i/(visible.length-1))*(w-pad*2),h-pad-((p.value-min)/span)*(h-pad*2)]);
@@ -33,7 +40,7 @@ function TrendChart({points}:{points:Point[]}){
  const activeX=activeIndex===null?null:xy[activeIndex]?.[0];
  const tooltipLeft=activeIndex===null?50:Math.max(8,Math.min(92,xy[activeIndex][0]/w*100));
  return <div className="portfolio-trend">
-  <div className="portfolio-chart-toolbar"><div className="portfolio-chart-range" role="group" aria-label="Chart time range">{ranges.map(r=><button type="button" key={r.label} className={range===r.label?"active":""} onClick={()=>{setRange(r.label);setPinnedIndex(null);setHoverIndex(null);}}>{r.label}</button>)}</div><span className="portfolio-chart-count">{visible.length} / {points.length} snapshots</span></div>
+  <div className="portfolio-chart-toolbar"><div className="portfolio-chart-range" role="group" aria-label="Chart time range">{ranges.map(r=><button type="button" key={r.label} className={range===r.label?"active":""} onClick={()=>{setRange(r.label);setPinnedIndex(null);setHoverIndex(null);}}>{r.label}</button>)}</div><div className="portfolio-chart-summary"><div className="portfolio-chart-period-result" style={{color:periodColor}}><span>{range} change</span><strong>{signedPercent}</strong><small>{signedEur}{periodStart&&periodEnd&&visible.length>1?" · "+periodStart.date+" – "+periodEnd.date:" · insufficient history"}</small></div><span className="portfolio-chart-count">{visible.length} / {points.length} snapshots</span></div></div>
   <div className="portfolio-chart-plot">
    <div className="portfolio-chart-labels"><span>{eur(min)}</span><span>{eur(max)}</span></div>
    <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Interactive portfolio equity history. Hover or click the chart to inspect the portfolio value at each date." onPointerMove={e=>chooseAt(e,false)} onPointerLeave={()=>setHoverIndex(null)} onClick={e=>chooseAt(e,true)} onKeyDown={e=>{if(e.key==="Escape")setPinnedIndex(null);if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();const next=Math.max(0,Math.min(visible.length-1,(activeIndex??visible.length-1)+(e.key==="ArrowLeft"?-1:1)));setPinnedIndex(next);}}} tabIndex={0} className="portfolio-chart-interactive">
