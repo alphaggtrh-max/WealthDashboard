@@ -23,7 +23,7 @@ function TrendChart({points}:{points:Point[]}){
  const xy=visible.map((p,i)=>[pad+(visible.length===1?0:i/(visible.length-1))*(w-pad*2),h-pad-((p.value-min)/span)*(h-pad*2)]);
  const path=xy.map(([x,y],i)=>(i?"L":"M")+x.toFixed(1)+","+y.toFixed(1)).join(" ");
  const area=path+" L "+xy[xy.length-1][0]+" "+(h-pad)+" L "+xy[0][0]+" "+(h-pad)+" Z";
- const chooseAt=(event:React.PointerEvent<SVGSVGElement>,pin:boolean)=>{
+ const chooseAt=(event:{currentTarget:SVGSVGElement;clientX:number},pin:boolean)=>{
   const rect=event.currentTarget.getBoundingClientRect();
   const x=(event.clientX-rect.left)/rect.width*w;
   let nearest=0,best=Infinity;
