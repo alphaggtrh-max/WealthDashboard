@@ -69,7 +69,7 @@ export default function Income(){
  },[rows,period,startMonth]);
  const maxMonthly=Math.max(1,...analytics.months.flatMap(x=>[x.income,x.expense])),maxCategory=Math.max(1,...analytics.categories.map(x=>x[1]));
  function resetForm(){setEditTarget(null);setTitle("");setAmount("");setCategory("");setNote("");setType("expense");setDate(month+"-"+new Date().toISOString().slice(8,10));}
- function save(e:React.FormEvent){
+ async function save(e:React.FormEvent){
   e.preventDefault();
   const n=Number(amount);
   if(!title.trim()||!Number.isFinite(n)||n<=0)return;
@@ -81,16 +81,31 @@ export default function Income(){
    category:category.trim()||"Uncategorised",note:note.trim(),
    ...(existing?.source?{source:existing.source,sourceKey:existing.sourceKey}:{}),
   };
+  if(existing?.sourceKey?.startsWith("tradinggh-cfd:")){
+   try{
+    const response=await fetch("/api/cfd-trades",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(item)});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"TradingGH CFD trade could not be updated.");
+   }catch(error){setCloudError(error instanceof Error?error.message:"TradingGH CFD trade could not be updated.");return;}
+  }
   const next=existing?rows.map((row,index)=>index===targetIndex?item:row):[...rows,item];
-  persistRows(next);resetForm();setShowForm(false);
+  persistRows(next);setCloudError("");resetForm();setShowForm(false);
  }
  function edit(x:Entry){setEditTarget(x);setType(x.type);setDate(x.date);setTitle(x.title);setAmount(String(x.amount));setCategory(x.category||"");setNote(x.note||"");setShowForm(true);window.scrollTo({top:0,behavior:"smooth"});}
- function remove(x:Entry){
+ async function remove(x:Entry){
   const targetIndex=rows.indexOf(x);
   if(targetIndex<0)return;
+  if(x.sourceKey?.startsWith("tradinggh-cfd:")){
+   try{
+    const response=await fetch("/api/cfd-trades",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({sourceKey:x.sourceKey})});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"TradingGH CFD trade could not be deleted.");
+   }catch(error){setCloudError(error instanceof Error?error.message:"TradingGH CFD trade could not be deleted.");return;}
+  }
   if(x.source==="budget"&&x.sourceKey)setSkippedBaselines(previous=>previous.includes(x.sourceKey!)?previous:[...previous,x.sourceKey!]);
   persistRows(rows.filter((_,index)=>index!==targetIndex));
   if(editTarget===x)resetForm();
+  setCloudError("");
  }
  function addMonthItem(){resetForm();setShowForm(true);}
  const recurringCount=monthRows.filter(x=>x.source==="budget").length;
