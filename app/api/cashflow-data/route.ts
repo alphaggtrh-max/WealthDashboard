@@ -34,12 +34,21 @@ export async function GET() {
     };
     const settings = extras.find((x) => x.dataset === "cashflow_settings");
     const settingsData = obj(settings?.data);
+    // TradingGH CFD rows have their own authoritative dataset. Older saves
+    // also copied those rows into legacyNotebookEntry, so filter those copies
+    // out and expose each CFD transaction only once from its source dataset.
+    const notebookEntries = entries
+      .map((x) => x.rawData)
+      .filter((value) => {
+        const row = obj(value);
+        return !String(row.sourceKey ?? "").startsWith("tradinggh-cfd:");
+      });
+    const cfdEntries = extras
+      .filter((x) => x.dataset === "tradinggh_cfd_trade")
+      .map((x) => x.data);
     return NextResponse.json({
       ok: true,
-      entries: [
-        ...entries.map((x) => x.rawData),
-        ...extras.filter((x) => x.dataset === "tradinggh_cfd_trade").map((x) => x.data),
-      ],
+      entries: [...notebookEntries, ...cfdEntries],
       budget,
       startMonth: str(settingsData.startMonth),
       skippedBaselines: arr(settingsData.skippedBaselines).map(String),
@@ -63,16 +72,45 @@ export async function PUT(request: NextRequest) {
     if(entries.length>5000 || arr(budget.expenses).length>1000 || arr(budget.incomes).length>1000) {
       return NextResponse.json({error:"Zu viele Datensätze."},{status:400});
     }
-    // Entries can originate from different datasets (notebook, CFD imports,
-    // manual cashflow). Their original IDs are only unique inside their source.
-    // The endpoint replaces the full snapshot on every save, so use a unique
-    // storage key per row index and keep the original ID inside rawData.
-    const notebookRows=entries.map((value,index)=>{
-      const row=obj(value), storageId="notebook:"+String(index), entryDate=date(row.date);
+    // A cashflow save is a full snapshot. Deduplicate repeated copies by their
+    // stable source key (or source + ID), never by amount/date/title alone.
+    const seenEntryKeys = new Set<string>();
+    const uniqueEntries = entries.filter((value,index) => {
+      const row = obj(value);
+      const id = str(row.id);
+      const sourceKey = str(row.sourceKey);
+      const source = str(row.source) ?? "manual";
+      const identity = sourceKey
+        ? "sourceKey:" + sourceKey
+        : id
+          ? "source:" + source + ":" + id
+          : "row:" + String(index);
+      if (seenEntryKeys.has(identity)) return false;
+      seenEntryKeys.add(identity);
+      return true;
+    });
+    const isTradingGhCfd = (value: unknown) =>
+      String(obj(value).sourceKey ?? "").startsWith("tradinggh-cfd:") &&
+      String(obj(value).sourceKey ?? "").slice("tradinggh-cfd:".length).length > 0;
+    const cfdEntries = uniqueEntries.filter(isTradingGhCfd);
+    const notebookEntries = uniqueEntries.filter((value) => !isTradingGhCfd(value));
+    const notebookRows=notebookEntries.map((value,index)=>{
+      const row=obj(value), id=str(row.id), sourceKey=str(row.sourceKey), source=str(row.source)??"manual";
+      const identity=sourceKey ? "sourceKey:"+sourceKey : source+":"+(id??String(index));
+      const storageId="notebook:"+encodeURIComponent(identity), entryDate=date(row.date);
       return {
-        id:storageId, sourceId:storageId, source:str(row.source), sourceKey:str(row.sourceKey),
+        id:storageId, sourceId:storageId, source, sourceKey,
         type:str(row.type), entryDate, title:str(row.title), amount:num(row.amount),
         category:str(row.category), note:str(row.note), rawData:json(value),
+      };
+    });
+    const cfdRows=cfdEntries.map((value)=>{
+      const row=obj(value), sourceKey=String(row.sourceKey), sourceId=sourceKey.slice("tradinggh-cfd:".length);
+      return {
+        id:"tradinggh-cfd-trade:"+sourceId,
+        dataset:"tradinggh_cfd_trade",
+        sourceId,
+        data:json(value),
       };
     });
     const expenseRows=arr(budget.expenses).map((value,index)=>{
@@ -91,13 +129,14 @@ export async function PUT(request: NextRequest) {
       await tx.legacyNotebookEntry.deleteMany();
       await tx.legacyBudgetExpense.deleteMany();
       await tx.legacyBudgetIncome.deleteMany();
-      await tx.legacyDatasetRecord.deleteMany({where:{dataset:{in:["budget_assets","cashflow_settings","csv_import_history"]}}});
+      await tx.legacyDatasetRecord.deleteMany({where:{dataset:{in:["budget_assets","cashflow_settings","csv_import_history","tradinggh_cfd_trade"]}}});
       await tx.legacyBudgetSetting.upsert({
         where:{id:"default"},
         create:{id:"default",monthlyIncome:settingRaw.income,monthlySavings:settingRaw.savings,monthlyLeisure:settingRaw.leisure,monthlyOther:settingRaw.other,rawData:json(settingRaw)},
         update:{monthlyIncome:settingRaw.income,monthlySavings:settingRaw.savings,monthlyLeisure:settingRaw.leisure,monthlyOther:settingRaw.other,rawData:json(settingRaw),importedAt:new Date()},
       });
       if(notebookRows.length) await tx.legacyNotebookEntry.createMany({data:notebookRows});
+      if(cfdRows.length) await tx.legacyDatasetRecord.createMany({data:cfdRows});
       if(expenseRows.length) await tx.legacyBudgetExpense.createMany({data:expenseRows});
       if(incomeRows.length) await tx.legacyBudgetIncome.createMany({data:incomeRows});
       const extraRows=[
@@ -107,7 +146,7 @@ export async function PUT(request: NextRequest) {
       ];
       if(extraRows.length) await tx.legacyDatasetRecord.createMany({data:extraRows});
     });
-    return NextResponse.json({ok:true,counts:{entries:notebookRows.length,expenses:expenseRows.length,incomes:incomeRows.length}},{headers:{"Cache-Control":"no-store"}});
+    return NextResponse.json({ok:true,counts:{entries:notebookRows.length,cfdTrades:cfdRows.length,expenses:expenseRows.length,incomes:incomeRows.length}},{headers:{"Cache-Control":"no-store"}});
   } catch(error) {
     console.error("Cloud cashflow write failed:",error instanceof Error?error.message:"unknown error");
     return NextResponse.json({error:"Cashflow-Daten konnten nicht in Neon gespeichert werden."},{status:500});
