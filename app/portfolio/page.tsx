@@ -4,12 +4,51 @@ type Position={ticker:string;name:string;quantity:number;currentPrice:number;cur
 type Point={date:string;value:number};
 const eur=(n:number)=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n);
 function TrendChart({points}:{points:Point[]}){
+ const ranges=[{label:"1M",days:30},{label:"3M",days:90},{label:"6M",days:180},{label:"1Y",days:365},{label:"3Y",days:1095},{label:"5Y",days:1825},{label:"ALL",days:0}];
+ const [range,setRange]=useState("ALL");
+ const [hoverIndex,setHoverIndex]=useState<number|null>(null);
+ const [pinnedIndex,setPinnedIndex]=useState<number|null>(null);
+ const visible=useMemo(()=>{
+  const sorted=[...points].sort((a,b)=>a.date.localeCompare(b.date));
+  const selected=ranges.find(r=>r.label===range);
+  if(!selected||selected.days===0||!sorted.length)return sorted;
+  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-selected.days);
+  const filtered=sorted.filter(p=>new Date(p.date+"T23:59:59").getTime()>=cutoff.getTime());
+  return filtered.length?filtered:sorted.slice(-1);
+ },[points,range]);
+ const activeIndex=pinnedIndex??hoverIndex;
+ const active=activeIndex===null?null:visible[activeIndex]??null;
  if(!points.length)return <div className="portfolio-chart-empty">A portfolio history chart will appear after your first saved snapshot.</div>;
- const values=points.map(p=>p.value),min=Math.min(...values),max=Math.max(...values),span=Math.max(1,max-min),w=900,h=230,pad=24;
- const xy=points.map((p,i)=>[pad+(points.length===1?0:i/(points.length-1))*(w-pad*2),h-pad-((p.value-min)/span)*(h-pad*2)]);
+ const values=visible.map(p=>p.value),min=Math.min(...values),max=Math.max(...values),span=Math.max(1,max-min),w=900,h=250,pad=30;
+ const xy=visible.map((p,i)=>[pad+(visible.length===1?0:i/(visible.length-1))*(w-pad*2),h-pad-((p.value-min)/span)*(h-pad*2)]);
  const path=xy.map(([x,y],i)=>(i?"L":"M")+x.toFixed(1)+","+y.toFixed(1)).join(" ");
  const area=path+" L "+xy[xy.length-1][0]+" "+(h-pad)+" L "+xy[0][0]+" "+(h-pad)+" Z";
- return <div className="portfolio-trend"><div className="portfolio-chart-labels"><span>{eur(min)}</span><span>{eur(max)}</span></div><svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Portfolio value over time"><defs><linearGradient id="portfolio-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#56b8f5" stopOpacity=".3"/><stop offset="100%" stopColor="#56b8f5" stopOpacity="0"/></linearGradient></defs>{[0,1,2,3].map(i=><line key={i} x1={pad} x2={w-pad} y1={pad+i*(h-pad*2)/3} y2={pad+i*(h-pad*2)/3} stroke="var(--line)" strokeDasharray="4 6"/>)}<path d={area} fill="url(#portfolio-fill)"/><path d={path} fill="none" stroke="#56b8f5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{xy.length>0&&<circle cx={xy[xy.length-1][0]} cy={xy[xy.length-1][1]} r="5" fill="#56b8f5" stroke="var(--panel)" strokeWidth="3"/>}</svg><div className="portfolio-chart-dates"><span>{points[0].date}</span><span>{points[points.length-1].date}</span></div></div>;
+ const chooseAt=(event:React.PointerEvent<SVGSVGElement>,pin:boolean)=>{
+  const rect=event.currentTarget.getBoundingClientRect();
+  const x=(event.clientX-rect.left)/rect.width*w;
+  let nearest=0,best=Infinity;
+  xy.forEach(([px],i)=>{const distance=Math.abs(px-x);if(distance<best){best=distance;nearest=i;}});
+  if(pin)setPinnedIndex(nearest);else setHoverIndex(nearest);
+ };
+ const activeX=activeIndex===null?null:xy[activeIndex]?.[0];
+ const tooltipLeft=activeIndex===null?50:Math.max(8,Math.min(92,xy[activeIndex][0]/w*100));
+ return <div className="portfolio-trend">
+  <div className="portfolio-chart-toolbar"><div className="portfolio-chart-range" role="group" aria-label="Chart time range">{ranges.map(r=><button type="button" key={r.label} className={range===r.label?"active":""} onClick={()=>{setRange(r.label);setPinnedIndex(null);setHoverIndex(null);}}>{r.label}</button>)}</div><span className="portfolio-chart-count">{visible.length} / {points.length} snapshots</span></div>
+  <div className="portfolio-chart-plot">
+   <div className="portfolio-chart-labels"><span>{eur(min)}</span><span>{eur(max)}</span></div>
+   <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Interactive portfolio equity history. Hover or click the chart to inspect the portfolio value at each date." onPointerMove={e=>chooseAt(e,false)} onPointerLeave={()=>setHoverIndex(null)} onClick={e=>chooseAt(e,true)} onKeyDown={e=>{if(e.key==="Escape")setPinnedIndex(null);if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();const next=Math.max(0,Math.min(visible.length-1,(activeIndex??visible.length-1)+(e.key==="ArrowLeft"?-1:1)));setPinnedIndex(next);}}} tabIndex={0} className="portfolio-chart-interactive">
+    <defs><linearGradient id="portfolio-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#56b8f5" stopOpacity=".3"/><stop offset="100%" stopColor="#56b8f5" stopOpacity="0"/></linearGradient></defs>
+    {[0,1,2,3].map(i=><line key={i} x1={pad} x2={w-pad} y1={pad+i*(h-pad*2)/3} y2={pad+i*(h-pad*2)/3} stroke="var(--line)" strokeDasharray="4 6"/> )}
+    <path d={area} fill="url(#portfolio-fill)"/><path d={path} fill="none" stroke="#56b8f5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+    {xy.map(([x,y],i)=><circle key={visible[i].date+"-"+i} cx={x} cy={y} r={activeIndex===i?7:3} fill="#56b8f5" stroke="var(--panel)" strokeWidth="2" opacity={activeIndex===null||activeIndex===i?1:.45}/>)}
+    {activeX!==null&&<line x1={activeX} x2={activeX} y1={pad} y2={h-pad} stroke="#9acff1" strokeDasharray="4 5" strokeWidth="1.5"/>}
+    <rect x={pad} y={pad} width={w-pad*2} height={h-pad*2} fill="transparent" pointerEvents="all"/>
+   </svg>
+   {active&&<div className="portfolio-chart-tooltip" style={{left:tooltipLeft+"%"}}><span>{active.date}</span><b>{eur(active.value)}</b><small>{activeIndex!==null&&activeIndex>0?((active.value-visible[activeIndex-1].value)>=0?"+":"")+eur(active.value-visible[activeIndex-1].value)+" vs. previous snapshot":"Selected equity value"}</small></div>}
+  </div>
+  <div className="portfolio-chart-dates"><span>{visible[0].date}</span><span>{visible[visible.length-1].date}</span></div>
+  <div className="portfolio-chart-hint">{pinnedIndex!==null?"Point selected · click another point or press Esc to clear":"Hover over or click anywhere on the chart to inspect your total portfolio equity."}</div>
+ </div>;
 }
 export default function Portfolio(){
  const [state,setState]=useState("Checking configuration…"),[positions,setPositions]=useState<Position[]>([]),[last,setLast]=useState("Never"),[error,setError]=useState(""),[retryAfter,setRetryAfter]=useState(0),[savedValue,setSavedValue]=useState(0),[legacyCost,setLegacyCost]=useState(0),[history,setHistory]=useState<Point[]>([]),[source,setSource]=useState("No portfolio snapshot"),[selectedHolding,setSelectedHolding]=useState<Position|null>(null);
