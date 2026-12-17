@@ -789,3 +789,28 @@ body{background-image:linear-gradient(rgba(86,184,245,.025) 1px,transparent 1px)
 
 /* Larger clickable app logo and fullscreen preview */
 .brand{gap:15px;min-height:76px}.brand-mark-button{display:grid;place-items:center;flex:none;padding:0;border:0;background:transparent;border-radius:16px;cursor:zoom-in}.brand-mark-button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.brand-mark{width:72px;height:72px;flex:0 0 72px;border-radius:16px;font-size:30px;transition:transform .18s ease,box-shadow .18s ease}.brand-mark-button:hover .brand-mark{transform:scale(1.05);box-shadow:0 0 28px var(--accent-soft)}.brand-name{color:var(--text);text-decoration:none;font-size:13px;font-weight:800;letter-spacing:1px}.brand-name small{display:block;color:#8092a3;font-size:8px;letter-spacing:1.6px;margin-top:5px}.wd-logo-backdrop{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.82);backdrop-filter:blur(10px);cursor:zoom-out}.wd-logo-preview{position:relative;width:min(78vw,620px);height:min(78vh,620px);min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;padding:42px;border:1px solid var(--line);border-radius:24px;background:var(--panel);box-shadow:0 30px 100px rgba(0,0,0,.55);cursor:default}.wd-logo-preview>img{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;object-position:center}.wd-logo-fallback{font-size:min(40vw,260px);font-weight:850;color:var(--accent)}@media(max-width:760px){.brand{min-height:58px;gap:12px}.brand-mark{width:56px;height:56px;flex-basis:56px}.brand-name{font-size:11px}.wd-logo-preview{width:min(90vw,520px);height:min(70vh,520px);padding:30px}}
+
+
+/* Interactive portfolio performance chart */
+.portfolio-wide{min-width:0}
+.portfolio-trend{position:relative;min-width:0}
+.portfolio-chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 12px}
+.portfolio-chart-range{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:3px;background:rgba(127,147,165,.09);border:1px solid var(--line);border-radius:9px}
+.portfolio-chart-range button{min-width:38px;padding:6px 9px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font:700 9px inherit;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease}
+.portfolio-chart-range button:hover{background:rgba(86,184,245,.10);color:var(--text)}
+.portfolio-chart-range button.active{background:rgba(86,184,245,.17);border-color:rgba(86,184,245,.32);color:#8bd0ff}
+.portfolio-chart-count{font-size:9px;color:var(--muted);white-space:nowrap}
+.portfolio-chart-plot{position:relative;padding-top:20px}
+.portfolio-chart-interactive{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;cursor:crosshair;outline:none}
+.portfolio-chart-interactive:focus-visible{filter:drop-shadow(0 0 3px rgba(86,184,245,.55))}
+.portfolio-chart-labels{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;color:var(--muted);font-size:9px;pointer-events:none}
+.portfolio-chart-tooltip{position:absolute;top:24px;z-index:2;min-width:140px;max-width:190px;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;padding:9px 11px;border:1px solid rgba(86,184,245,.4);border-radius:9px;background:rgba(17,29,41,.96);box-shadow:0 8px 24px rgba(0,0,0,.28);pointer-events:none}
+.portfolio-chart-tooltip span,.portfolio-chart-tooltip small{font-size:9px;color:#a8b7c4}
+.portfolio-chart-tooltip b{font-size:15px;color:#f4f8fb;font-variant-numeric:tabular-nums}
+.portfolio-chart-tooltip small{white-space:nowrap}
+.portfolio-chart-dates{display:flex;justify-content:space-between;gap:10px;margin-top:3px;color:var(--muted);font-size:9px}
+.portfolio-chart-hint{margin-top:9px;color:var(--muted);font-size:9px}
+:root[data-tradinggh-theme="modern"] .portfolio-chart-tooltip{background:rgba(30,35,44,.97);border-color:rgba(0,229,160,.35)}
+:root[data-tradinggh-theme="retro"] .portfolio-chart-tooltip{background:#e5e9e6;border:2px solid #28332e;border-radius:0;color:#07100d}
+:root[data-tradinggh-theme="retro"] .portfolio-chart-tooltip b{color:#07100d}
+@media(max-width:600px){.portfolio-chart-toolbar{align-items:flex-start;flex-direction:column}.portfolio-chart-range{max-width:100%}.portfolio-chart-tooltip{top:26px;min-width:120px;padding:7px 8px}.portfolio-chart-tooltip b{font-size:13px}}
