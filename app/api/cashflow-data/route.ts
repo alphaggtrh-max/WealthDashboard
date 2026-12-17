@@ -116,15 +116,6 @@ export async function PUT(request: NextRequest) {
         category:str(row.category), note:str(row.note), rawData:json(value),
       };
     });
-    const cfdRows=cfdEntries.map((value)=>{
-      const row=obj(value), sourceKey=String(row.sourceKey), sourceId=sourceKey.slice("tradinggh-cfd:".length);
-      return {
-        id:"tradinggh-cfd-trade:"+sourceId,
-        dataset:"tradinggh_cfd_trade",
-        sourceId,
-        data:json(value),
-      };
-    });
     const expenseRows=arr(budget.expenses).map((value,index)=>{
       const row=obj(value), sourceId=str(row.id)??String(index);
       return {id:"budget-expense:"+sourceId,sourceId,name:str(row.name)??"Expense",category:str(row.category),amount:num(row.amount),rawData:json(value)};
@@ -141,14 +132,15 @@ export async function PUT(request: NextRequest) {
       await tx.legacyNotebookEntry.deleteMany();
       await tx.legacyBudgetExpense.deleteMany();
       await tx.legacyBudgetIncome.deleteMany();
-      await tx.legacyDatasetRecord.deleteMany({where:{dataset:{in:["budget_assets","cashflow_settings","csv_import_history","tradinggh_cfd_trade"]}}});
+      // CFD rows are owned by the dedicated TradingGH sync endpoint. A
+      // cashflow snapshot must never overwrite that independently changing set.
+      await tx.legacyDatasetRecord.deleteMany({where:{dataset:{in:["budget_assets","cashflow_settings","csv_import_history"]}}});
       await tx.legacyBudgetSetting.upsert({
         where:{id:"default"},
         create:{id:"default",monthlyIncome:settingRaw.income,monthlySavings:settingRaw.savings,monthlyLeisure:settingRaw.leisure,monthlyOther:settingRaw.other,rawData:json(settingRaw)},
         update:{monthlyIncome:settingRaw.income,monthlySavings:settingRaw.savings,monthlyLeisure:settingRaw.leisure,monthlyOther:settingRaw.other,rawData:json(settingRaw),importedAt:new Date()},
       });
       if(notebookRows.length) await tx.legacyNotebookEntry.createMany({data:notebookRows});
-      if(cfdRows.length) await tx.legacyDatasetRecord.createMany({data:cfdRows});
       if(expenseRows.length) await tx.legacyBudgetExpense.createMany({data:expenseRows});
       if(incomeRows.length) await tx.legacyBudgetIncome.createMany({data:incomeRows});
       const extraRows=[
@@ -158,7 +150,7 @@ export async function PUT(request: NextRequest) {
       ];
       if(extraRows.length) await tx.legacyDatasetRecord.createMany({data:extraRows});
     });
-    return NextResponse.json({ok:true,counts:{entries:notebookRows.length,cfdTrades:cfdRows.length,expenses:expenseRows.length,incomes:incomeRows.length}},{headers:{"Cache-Control":"no-store"}});
+    return NextResponse.json({ok:true,counts:{entries:notebookRows.length,cfdTrades:cfdEntries.length,expenses:expenseRows.length,incomes:incomeRows.length}},{headers:{"Cache-Control":"no-store"}});
   } catch(error) {
     console.error("Cloud cashflow write failed:",error instanceof Error?error.message:"unknown error");
     return NextResponse.json({error:"Cashflow-Daten konnten nicht in Neon gespeichert werden."},{status:500});
