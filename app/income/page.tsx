@@ -52,11 +52,28 @@ export default function Income(){
     }
     if(cancelled)return;
     setRows(ledger);setBudget(b);setStartMonth(first);setSkippedBaselines(skipped);setCloudError("");setReady(true);
-   }catch(error){if(!cancelled){setCloudError(error instanceof Error?error.message:"Cloud data could not be loaded.");}}
+   }catch(error){
+    if(!cancelled){
+     try{
+      const localRows=JSON.parse(localStorage.getItem(LEDGER)||"[]");
+      const localBudget=JSON.parse(localStorage.getItem(BUDGET)||"{}");
+      const localStart=localStorage.getItem(START)||"2026-10";
+      const localSkipped=JSON.parse(localStorage.getItem(SKIPPED)||"[]");
+      if(!Array.isArray(localRows))throw new Error("Invalid local notebook");
+      const b:Budget={...blankBudget,...(localBudget&&typeof localBudget==="object"?localBudget:{}),expenses:Array.isArray(localBudget?.expenses)?localBudget.expenses:[],incomes:Array.isArray(localBudget?.incomes)?localBudget.incomes:[],assets:Array.isArray(localBudget?.assets)?localBudget.assets:[]};
+      setRows(localRows as Entry[]);setBudget(b);setStartMonth(localStart);setSkippedBaselines(Array.isArray(localSkipped)?localSkipped.map(String):[]);
+      setCloudError("Neon ist nicht erreichbar. Lokales Backup wird angezeigt; Änderungen werden lokal gespeichert.");
+      setReady(true);
+     }catch{
+      setCloudError(error instanceof Error?error.message:"Cloud data could not be loaded.");
+     }
+    }
+   }
   })();
   return()=>{cancelled=true};
  },[]);
  useEffect(()=>{if(!ready)return;const next=seedMonthRows(rows,budget,startMonth,month,new Set(skippedBaselines));if(next.length!==rows.length)setRows(next)},[month,ready,rows,budget,startMonth,skippedBaselines]);
+ useEffect(()=>{if(!ready)return;try{localStorage.setItem(LEDGER,JSON.stringify(rows));localStorage.setItem(BUDGET,JSON.stringify(budget));localStorage.setItem(START,startMonth);localStorage.setItem(SKIPPED,JSON.stringify(skippedBaselines));}catch(error){setCloudError("Lokaler Speicher ist voll oder nicht verfügbar.");}},[rows,budget,startMonth,skippedBaselines,ready]);
  useEffect(()=>{if(!ready)return;const controller=new AbortController();const timer=window.setTimeout(()=>{fetch("/api/cashflow-data",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({entries:rows,budget,startMonth,skippedBaselines}),signal:controller.signal}).then(async response=>{if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Cloud save failed");}setCloudError("");}).catch(error=>{if(error.name!=="AbortError")setCloudError(error instanceof Error?error.message:"Cloud save failed");});},350);return()=>{window.clearTimeout(timer);controller.abort();};},[rows,budget,startMonth,skippedBaselines,ready]);
  const monthRows=useMemo(()=>rows.filter(x=>x.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date)),[rows,month]);
  const income=monthRows.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amount||0),0),expense=monthRows.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount||0),0),net=income-expense;
