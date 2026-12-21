@@ -23,7 +23,7 @@ function seedMonthRows(rows:Entry[],budget:Budget,start:string,month:string,skip
  return result;
 }
 export default function Income(){
- const [rows,setRows]=useState<Entry[]>([]),[budget,setBudget]=useState<Budget>(blankBudget),[month,setMonth]=useState(currentMonth()),[startMonth,setStartMonth]=useState(currentMonth()),[ready,setReady]=useState(false),[skippedBaselines,setSkippedBaselines]=useState<string[]>([]),[cloudError,setCloudError]=useState("");
+ const [rows,setRows]=useState<Entry[]>([]),[budget,setBudget]=useState<Budget>(blankBudget),[month,setMonth]=useState(currentMonth()),[startMonth,setStartMonth]=useState(currentMonth()),[ready,setReady]=useState(false),[localOnly,setLocalOnly]=useState(false),[skippedBaselines,setSkippedBaselines]=useState<string[]>([]),[cloudError,setCloudError]=useState("");
  const [editTarget,setEditTarget]=useState<Entry|null>(null),[type,setType]=useState<"income"|"expense">("expense"),[date,setDate]=useState(currentMonth()+"-"+new Date().toISOString().slice(8,10)),[title,setTitle]=useState(""),[amount,setAmount]=useState(""),[category,setCategory]=useState(""),[note,setNote]=useState("");
  const [period,setPeriod]=useState("6"),[showForm,setShowForm]=useState(false);
  const persistRows=(next:Entry[])=>{setRows(next)};
@@ -31,6 +31,17 @@ export default function Income(){
   let cancelled=false;
   (async()=>{
    try{
+    if(localStorage.getItem("wealth-cashflow-local-import-v1")==="1"){
+     const localRows=JSON.parse(localStorage.getItem(LEDGER)||"[]");
+     const localBudget=JSON.parse(localStorage.getItem(BUDGET)||"{}");
+     const localStart=localStorage.getItem(START)||"2026-10";
+     const localSkipped=JSON.parse(localStorage.getItem(SKIPPED)||"[]");
+     if(!Array.isArray(localRows))throw new Error("Invalid local notebook");
+     const b:Budget={...blankBudget,...(localBudget&&typeof localBudget==="object"?localBudget:{}),expenses:Array.isArray(localBudget?.expenses)?localBudget.expenses:[],incomes:Array.isArray(localBudget?.incomes)?localBudget.incomes:[],assets:Array.isArray(localBudget?.assets)?localBudget.assets:[]};
+     setRows(localRows as Entry[]);setBudget(b);setStartMonth(localStart);setSkippedBaselines(Array.isArray(localSkipped)?localSkipped.map(String):[]);
+     setLocalOnly(true);setCloudError("Lokaler Backup-Modus aktiv. Deine importierten Daten und Änderungen werden auf diesem Gerät gespeichert.");
+     setReady(true);return;
+    }
     const response=await fetch("/api/cashflow-data",{cache:"no-store"});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||"Cloud cashflow data unavailable");
@@ -74,7 +85,7 @@ export default function Income(){
  },[]);
  useEffect(()=>{if(!ready)return;const next=seedMonthRows(rows,budget,startMonth,month,new Set(skippedBaselines));if(next.length!==rows.length)setRows(next)},[month,ready,rows,budget,startMonth,skippedBaselines]);
  useEffect(()=>{if(!ready)return;try{localStorage.setItem(LEDGER,JSON.stringify(rows));localStorage.setItem(BUDGET,JSON.stringify(budget));localStorage.setItem(START,startMonth);localStorage.setItem(SKIPPED,JSON.stringify(skippedBaselines));}catch(error){setCloudError("Lokaler Speicher ist voll oder nicht verfügbar.");}},[rows,budget,startMonth,skippedBaselines,ready]);
- useEffect(()=>{if(!ready)return;const controller=new AbortController();const timer=window.setTimeout(()=>{fetch("/api/cashflow-data",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({entries:rows,budget,startMonth,skippedBaselines}),signal:controller.signal}).then(async response=>{if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Cloud save failed");}setCloudError("");}).catch(error=>{if(error.name!=="AbortError")setCloudError(error instanceof Error?error.message:"Cloud save failed");});},350);return()=>{window.clearTimeout(timer);controller.abort();};},[rows,budget,startMonth,skippedBaselines,ready]);
+ useEffect(()=>{if(!ready||localOnly)return;const controller=new AbortController();const timer=window.setTimeout(()=>{fetch("/api/cashflow-data",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({entries:rows,budget,startMonth,skippedBaselines}),signal:controller.signal}).then(async response=>{if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Cloud save failed");}setCloudError("");}).catch(error=>{if(error.name!=="AbortError")setCloudError(error instanceof Error?error.message:"Cloud save failed");});},350);return()=>{window.clearTimeout(timer);controller.abort();};},[rows,budget,startMonth,skippedBaselines,ready]);
  const monthRows=useMemo(()=>rows.filter(x=>x.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date)),[rows,month]);
  const income=monthRows.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amount||0),0),expense=monthRows.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount||0),0),net=income-expense;
  const analytics=useMemo(()=>{
