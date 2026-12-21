@@ -19,15 +19,13 @@ function mergeArray(current: unknown[], incoming: unknown[]) {
   const result = [...current];
   const index = new Map<string, number>();
   result.forEach((item, i) => {
-    const key = item && typeof item === "object" && "id" in item
-      ? String((item as {id: unknown}).id)
-      : JSON.stringify(item);
+    const row=item&&typeof item==="object"?item as Record<string,unknown>:null;
+    const key=row?.sourceKey? "sourceKey:"+String(row.sourceKey) : row?.id?String(row.id):JSON.stringify(item);
     index.set(key, i);
   });
   incoming.forEach((item) => {
-    const key = item && typeof item === "object" && "id" in item
-      ? String((item as {id: unknown}).id)
-      : JSON.stringify(item);
+    const row=item&&typeof item==="object"?item as Record<string,unknown>:null;
+    const key=row?.sourceKey? "sourceKey:"+String(row.sourceKey) : row?.id?String(row.id):JSON.stringify(item);
     const found = index.get(key);
     if (found === undefined) {
       index.set(key, result.length);
@@ -191,7 +189,16 @@ export default function LegacyDataTransfer() {
   async function exportBackup() {
     setBusy(true); setMessage("");
     try {
-      const data = await getCloud();
+      let data:Record<string,unknown>;
+      try { data=await getCloud(); }
+      catch {
+        data={
+          entries:JSON.parse(localStorage.getItem(NOTEBOOK_KEY)||"[]"),
+          budget:JSON.parse(localStorage.getItem(BUDGET_KEY)||"{}"),
+          startMonth:localStorage.getItem("wealth-cashflow-start-month-v1")||"2026-10",
+          skippedBaselines:JSON.parse(localStorage.getItem("wealth-cashflow-skipped-baselines-v1")||"[]"),
+        };
+      }
       const backup = {
         format:"wealthdashboard-backup", version:1, exportedAt:new Date().toISOString(),
         notebook:data.entries || [], budget:data.budget || {},
@@ -199,8 +206,8 @@ export default function LegacyDataTransfer() {
       };
       const url = URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}));
       const a=document.createElement("a");a.href=url;a.download="wealthdashboard-backup.json";a.click();URL.revokeObjectURL(url);
-      setMessage("Cloud backup exported.");
-    } catch(error) { setMessage(error instanceof Error?error.message:"Could not export cloud backup."); }
+      setMessage("Backup exported from " + (data.entries ? "available data." : "local storage."));
+    } catch(error) { setMessage(error instanceof Error?error.message:"Could not export backup."); }
     finally { setBusy(false); }
   }
 
@@ -208,25 +215,24 @@ export default function LegacyDataTransfer() {
     if (!file) return;
     setBusy(true); setMessage("");
     try {
-      const current=await getCloud();
       let incomingEntries: unknown[]=[];
       let incomingBudget: Record<string,unknown>|null=null;
-      let startMonth=current.startMonth;
-      let skippedBaselines=current.skippedBaselines||[];
+      let startMonth=localStorage.getItem("wealth-cashflow-start-month-v1")||"2026-10";
+      let skippedBaselines:unknown[]=[];
       if(file.name.toLowerCase().endsWith(".csv")) {
         incomingEntries=parseNotebookCsv(await file.text());
       } else {
         const parsed:unknown=JSON.parse(await file.text());
-        const root=parsed&&typeof parsed==="object"?parsed as Record<string,unknown>:null;
+        const root=parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed as Record<string,unknown>:null;
         if(Array.isArray(parsed)) incomingEntries=parsed;
         else if(root) {
           if(Array.isArray(root.notebook))incomingEntries=root.notebook;
           else if(Array.isArray(root.entries))incomingEntries=root.entries;
           else if(Array.isArray(root[NOTEBOOK_KEY]))incomingEntries=root[NOTEBOOK_KEY] as unknown[];
-          const candidate=root.budget??root.income??root[BUDGET_KEY];
+          const candidate=root.budget??root[BUDGET_KEY];
           if(candidate&&typeof candidate==="object"&&!Array.isArray(candidate))incomingBudget=candidate as Record<string,unknown>;
-          if(typeof root.startMonth==="string")startMonth=root.startMonth;
-          if(Array.isArray(root.skippedBaselines))skippedBaselines=root.skippedBaselines.map(String);
+          if(typeof root.startMonth==="string"&&/^\\d{4}-\\d{2}$/.test(root.startMonth))startMonth=root.startMonth;
+          if(Array.isArray(root.skippedBaselines))skippedBaselines=root.skippedBaselines;
           const storage=root.storage&&typeof root.storage==="object"?root.storage as Record<string,unknown>:null;
           if(storage) {
             if(Array.isArray(storage[NOTEBOOK_KEY]))incomingEntries=storage[NOTEBOOK_KEY] as unknown[];
@@ -234,13 +240,38 @@ export default function LegacyDataTransfer() {
             if(storedBudget&&typeof storedBudget==="object"&&!Array.isArray(storedBudget))incomingBudget=storedBudget as Record<string,unknown>;
           }
         }
-        if(!incomingEntries.length&&!incomingBudget)throw new Error("This file does not contain notebook or budget data.");
       }
-      const mergedEntries=mergeArray(Array.isArray(current.entries)?current.entries:[],incomingEntries);
-      const mergedBudget=incomingBudget?mergeValue(current.budget||{},incomingBudget) as Record<string,unknown>:current.budget||{};
-      await saveCloud({entries:mergedEntries,budget:mergedBudget,startMonth,skippedBaselines,csvImportHistory:current.csvImportHistory||[]});
-      setMessage(`Saved ${incomingEntries.length} imported transaction(s) to Neon. Reloading…`);
-      window.setTimeout(()=>window.location.reload(),700);
+      if(!incomingEntries.length&&!incomingBudget)throw new Error("This file does not contain notebook or budget data.");
+      const normalized:NotebookEntry[]=[];
+      incomingEntries.forEach((value,index)=>{
+        if(!value||typeof value!=="object"||Array.isArray(value))return;
+        const row=value as Record<string,unknown>;
+        const type=row.type==="income"||row.type==="expense"?row.type:null;
+        const title=String(row.title??row.name??"").trim();
+        const amount=Number(row.amount);
+        const date=String(row.date??"");
+        if(!type||!title||!Number.isFinite(amount)||amount<=0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return;
+        normalized.push({
+          ...row,
+          id:String(row.id??"backup-import-"+index),
+          type,date,title,amount:Math.abs(amount),
+          category:String(row.category??"Uncategorised"),
+          note:String(row.note??""),
+        } as NotebookEntry);
+      });
+      if(incomingEntries.length&&!normalized.length)throw new Error("The backup contains transactions, but none had a valid date, type, title and positive amount.");
+      const currentEntries=JSON.parse(localStorage.getItem(NOTEBOOK_KEY)||"[]");
+      const currentBudget=JSON.parse(localStorage.getItem(BUDGET_KEY)||"{}");
+      if(!Array.isArray(currentEntries))throw new Error("Existing local notebook data is invalid; import was stopped to protect it.");
+      const mergedEntries=mergeArray(currentEntries,normalized);
+      const mergedBudget=incomingBudget?mergeValue(currentBudget,incomingBudget):currentBudget;
+      // Save locally first. Import must remain possible even while Neon is unavailable.
+      localStorage.setItem(NOTEBOOK_KEY,JSON.stringify(mergedEntries));
+      if(incomingBudget)localStorage.setItem(BUDGET_KEY,JSON.stringify(mergedBudget));
+      localStorage.setItem("wealth-cashflow-start-month-v1",startMonth);
+      localStorage.setItem("wealth-cashflow-skipped-baselines-v1",JSON.stringify(skippedBaselines.map(String)));
+      setMessage(`Imported ${normalized.length} valid transaction(s) locally. Reloading…`);
+      window.setTimeout(()=>window.location.reload(),500);
     } catch(error) { setMessage(error instanceof Error?error.message:"Could not import this file."); }
     finally { setBusy(false); }
   }
