@@ -270,6 +270,7 @@ export default function LegacyDataTransfer() {
       if(incomingBudget)localStorage.setItem(BUDGET_KEY,JSON.stringify(mergedBudget));
       localStorage.setItem("wealth-cashflow-start-month-v1",startMonth);
       localStorage.setItem("wealth-cashflow-skipped-baselines-v1",JSON.stringify(skippedBaselines.map(String)));
+      localStorage.setItem("wealth-cashflow-local-import-v1","1");
       setMessage(`Imported ${normalized.length} valid transaction(s) locally. Reloading…`);
       window.setTimeout(()=>window.location.reload(),500);
     } catch(error) { setMessage(error instanceof Error?error.message:"Could not import this file."); }
