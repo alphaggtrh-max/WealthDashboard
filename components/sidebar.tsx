@@ -8,6 +8,7 @@ const groups=[
  {label:"MY WORKSPACE",items:[["Portfolio","/portfolio","▤"],["Trading","/trading","↗"],["Cash Flow & Budget","/income","€"],["Special Income","/bonuses","＋"],["Travel Planner","/trips","✈"],["Calculator","/calculator","∑"],["Connections","/settings","⚙"]]}
 ] as const;
 type Account={email:string;username:string;avatarUrl:string|null};
+const PROFILE_LOCAL_KEY="wealthdashboard-profile-local-v1";
 export default function Sidebar(){
  const path=usePathname();
  const [theme,setTheme]=useState<"dark"|"light">("dark");
@@ -21,7 +22,14 @@ export default function Sidebar(){
  useEffect(()=>{
   const saved=localStorage.getItem("wealth-terminal-theme"),next=saved==="light"?"light":"dark";
   setTheme(next);document.documentElement.dataset.theme=next;
-  fetch("/api/account/profile",{cache:"no-store"}).then(async r=>r.ok?r.json():null).then(data=>{if(data)setAccount({email:data.email||"",username:data.username||"",avatarUrl:data.avatarUrl||null})}).catch(()=>{});
+  try{
+   const local=localStorage.getItem(PROFILE_LOCAL_KEY);
+   if(local){const data=JSON.parse(local);setAccount({email:data.email||"",username:data.username||"My account",avatarUrl:data.avatarUrl||null});}
+  }catch{}
+  fetch("/api/account/profile",{cache:"no-store"}).then(async r=>r.ok?r.json():null).then(data=>{
+   if(!data)return;
+   setAccount(old=>{const merged={email:data.email||old?.email||"",username:data.username||old?.username||"My account",avatarUrl:old?.avatarUrl||data.avatarUrl||null};try{localStorage.setItem(PROFILE_LOCAL_KEY,JSON.stringify(merged));}catch{}return merged;});
+  }).catch(()=>{});
   const loadSharedLogo=()=>fetch("/api/app-identity",{cache:"no-store"}).then(async r=>r.ok?r.json():null).then(data=>{if(!data)return;const logos=data.appLogos&&typeof data.appLogos==="object"?data.appLogos:{};const selected=data.activeAppLogoId&&logos[data.activeAppLogoId]?logos[data.activeAppLogoId]:data.appLogo;if(typeof selected==="string"&&selected)setSharedAppLogo(selected);}).catch(()=>{});
   void loadSharedLogo();
   const logoPoll=window.setInterval(()=>{void loadSharedLogo()},10000);
@@ -38,9 +46,23 @@ export default function Sidebar(){
   setSaving(true);setProfileError("");
   try{
    const dataUrl=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error("Image could not be read."));reader.readAsDataURL(file)});
-   const response=await fetch("/api/account/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({avatarUrl:dataUrl})});
-   const data=await response.json();if(!response.ok)throw new Error(data.error||"Profile picture could not be saved.");
-   setAccount(old=>old?{...old,avatarUrl:data.avatarUrl||dataUrl}:old);
+   const next={email:account?.email||"",username:account?.username||"My account",avatarUrl:dataUrl};
+   try{localStorage.setItem(PROFILE_LOCAL_KEY,JSON.stringify(next));}
+   catch{throw new Error("The browser's local storage is full. Remove some stored site data and try again.");}
+   setAccount(old=>old?{...old,avatarUrl:dataUrl}:old);
+   try{
+    const response=await fetch("/api/account/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({avatarUrl:dataUrl})});
+    const data=await response.json().catch(()=>({}));
+    if(response.ok){
+     const synced={...next,avatarUrl:data.avatarUrl||dataUrl};
+     try{localStorage.setItem(PROFILE_LOCAL_KEY,JSON.stringify(synced));}catch{}
+     setAccount(old=>old?{...old,avatarUrl:synced.avatarUrl}:old);
+    }else{
+     setProfileError("Bild lokal gespeichert. Cloud-Synchronisierung derzeit nicht verfügbar.");
+    }
+   }catch{
+    setProfileError("Bild lokal gespeichert. Cloud-Synchronisierung derzeit nicht verfügbar.");
+   }
   }catch(error){setProfileError(error instanceof Error?error.message:"Upload failed.");}
   finally{setSaving(false);if(fileRef.current)fileRef.current.value="";}
  }
