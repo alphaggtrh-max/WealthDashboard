@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useState} from "react";
 
 type Entry={id:string;type:string;date:string;title:string;amount:number;category?:string;note?:string};
+const LEDGER_KEY="wealth-notebook-v1";
 const eur=(n:number)=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(n);
 const isBonus=(x:Entry)=>x.type==="income"&&/bonus/i.test(x.title||"");
 const isTradeCfd=(x:Entry)=>["income","expense","expenditure"].includes(String(x.type||"").toLowerCase())&&/\b(?:trade|trading|cfd|options?)\b/i.test([x.title,x.category,x.note].filter(Boolean).join(" "));
@@ -17,11 +18,20 @@ export default function Bonuses(){
  const [error,setError]=useState("");
  useEffect(()=>{
   let cancelled=false;
+  const loadLocal=()=>{
+   try{
+    const raw=localStorage.getItem(LEDGER_KEY);
+    const parsed=raw?JSON.parse(raw):[];
+    if(!Array.isArray(parsed))throw new Error("Local cash-flow data is invalid.");
+    if(!cancelled){setEntries(parsed as Entry[]);setError("Lokaler Backup-Modus aktiv. Special Income wird aus den lokal gespeicherten Cashflow-Daten berechnet.");}
+   }catch(reason){if(!cancelled)setError(reason instanceof Error?reason.message:"Could not load local cash-flow data.");}
+  };
+  if(localStorage.getItem("wealth-cashflow-local-import-v1")==="1"){loadLocal();return()=>{cancelled=true};}
   fetch("/api/cashflow-data",{cache:"no-store"}).then(async response=>{
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||"Cloud ledger unavailable");
    if(!cancelled)setEntries(Array.isArray(data.entries)?data.entries:[]);
-  }).catch(reason=>{if(!cancelled)setError(reason instanceof Error?reason.message:"Could not load cloud ledger.");});
+  }).catch(reason=>{if(!cancelled){loadLocal();setError("Neon ist nicht erreichbar. Special Income nutzt die lokal gespeicherten Cashflow-Daten.");}});
   return()=>{cancelled=true};
  },[]);
  const bonuses=useMemo(()=>entries.filter(isBonus).filter(x=>inPeriod(x,period)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")),[entries,period]);
