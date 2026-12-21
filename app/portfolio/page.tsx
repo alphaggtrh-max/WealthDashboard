@@ -51,7 +51,7 @@ function TrendChart({points}:{points:Point[]}){
     {activeX!==null&&<line x1={activeX} x2={activeX} y1={pad} y2={h-pad} stroke="#9acff1" strokeDasharray="4 5" strokeWidth="1.5"/>}
     <rect x={pad} y={pad} width={w-pad*2} height={h-pad*2} fill="transparent" pointerEvents="all"/>
    </svg>
-   {active&&<div className="portfolio-chart-tooltip" style={{left:tooltipLeft+"%"}}><span>{active.date}</span><b>{eur(active.value)}</b><small>{Number.isFinite(active.profitLoss)?"Trading 212 P/L: "+eur(active.profitLoss):"Equity value · broker P/L not recorded yet"}</small></div>}
+   {active&&<div className="portfolio-chart-tooltip" style={{left:tooltipLeft+"%"}}><span>{active.date}</span><b>{eur(active.value)}</b><small>{typeof active.profitLoss === "number" && Number.isFinite(active.profitLoss)?"Trading 212 P/L: "+eur(active.profitLoss):"Equity value · broker P/L not recorded yet"}</small></div>}
   </div>
   <div className="portfolio-chart-dates"><span>{visible[0].date}</span><span>{visible[visible.length-1].date}</span></div>
   <div className="portfolio-chart-hint">{pinnedIndex!==null?"Point selected · click another point or press Esc to clear":"Hover over or click anywhere on the chart to inspect your total portfolio equity."}</div>
