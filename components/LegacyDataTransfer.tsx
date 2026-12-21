@@ -190,15 +190,16 @@ export default function LegacyDataTransfer() {
     setBusy(true); setMessage("");
     try {
       let data:Record<string,unknown>;
-      try { data=await getCloud(); }
-      catch {
-        data={
+      const localData=()=>{
+        return {
           entries:JSON.parse(localStorage.getItem(NOTEBOOK_KEY)||"[]"),
           budget:JSON.parse(localStorage.getItem(BUDGET_KEY)||"{}"),
           startMonth:localStorage.getItem("wealth-cashflow-start-month-v1")||"2026-10",
           skippedBaselines:JSON.parse(localStorage.getItem("wealth-cashflow-skipped-baselines-v1")||"[]"),
         };
-      }
+      };
+      if(localStorage.getItem("wealth-cashflow-local-import-v1")==="1")data=localData();
+      else {try { data=await getCloud(); } catch { data=localData(); }} 
       const backup = {
         format:"wealthdashboard-backup", version:1, exportedAt:new Date().toISOString(),
         notebook:data.entries || [], budget:data.budget || {},
